@@ -80,7 +80,7 @@ Item {
         property real fromWidth: notifW > 0 ? notifW : ((AppState.barIslandWidth > 0) ? AppState.barIslandWidth : ((AppState.islandWidth > 0) ? AppState.islandWidth : 180))
         property real fromHeight: notifH > 0 ? notifH : ((AppState.barIslandHeight > 0) ? AppState.barIslandHeight : ((AppState.islandHeight > 0) ? AppState.islandHeight : Constants.size3Xl))
         property real fromRadius: notifH > 0 ? Constants.sizeXl : fromHeight / 2
-        readonly property real openY: 8
+        readonly property real openY: SettingsService.islandNotchMode ? 0 : 8
         readonly property real currentWidth: Math.round(fromWidth + (preferredWidth - fromWidth) * bounceProgress)
         readonly property real currentHeight: Math.round(fromHeight + (preferredHeight - fromHeight) * bounceProgress)
         readonly property real currentRadius: Math.round(fromRadius + (windowRadius - fromRadius) * bounceProgress)
@@ -96,6 +96,7 @@ Item {
             anchors.fill: parent
             radius: mainContainer.currentRadius
             enableShadow: SettingsService.barIslandMode && !isHandover
+            enableBackground: true
         }
 
         Item {

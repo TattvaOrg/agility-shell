@@ -1,12 +1,15 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.Core
 import qs.Core.Components
+import qs.Core.Services
 
 Rectangle {
     id: rowRoot
 
     property string iconName: ""
+    property string sectionKey: ""
     property string labelText: ""
     property string statusText: ""
     property string badgeColor: ""
@@ -31,9 +34,48 @@ Rectangle {
         anchors.rightMargin: Constants.sizeSm
         spacing: Constants.sizeSm
 
-        // macOS Squircle Icon Badge with original project SVG
+        // Themed System Icon (Soft / Liquid / Matt)
+        Item {
+            id: systemIconContainer
+            visible: rowRoot.sectionKey !== ""
+            width: 24
+            height: 24
+            Layout.alignment: Qt.AlignVCenter
+
+            // Fallback squircle badge shown if image has not loaded yet or encounters an error
+            Rectangle {
+                anchors.fill: parent
+                radius: 6
+                color: rowRoot.badgeColor !== "" ? rowRoot.badgeColor : Theme.accent
+                visible: navIconImage.status !== Image.Ready
+
+                SvgIcon {
+                    anchors.centerIn: parent
+                    icon: rowRoot.iconName
+                    iconSize: 14
+                    flat: true
+                    iconColor: "#FFFFFF"
+                }
+            }
+
+            Image {
+                id: navIconImage
+                anchors.centerIn: parent
+                width: 24
+                height: 24
+                sourceSize.width: 48
+                sourceSize.height: 48
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                mipmap: true
+                visible: status === Image.Ready
+                source: rowRoot.sectionKey !== "" ? SettingsService.getSystemIcon(rowRoot.sectionKey) : ""
+            }
+        }
+
+        // macOS Squircle Icon Badge with original project SVG (Fallback when no sectionKey)
         Rectangle {
-            visible: rowRoot.badgeColor !== ""
+            visible: rowRoot.sectionKey === "" && rowRoot.badgeColor !== ""
             width: 24
             height: 24
             radius: 6
@@ -51,7 +93,7 @@ Rectangle {
 
         // Standard Flat Icon fallback when no badge color is provided
         SvgIcon {
-            visible: rowRoot.badgeColor === ""
+            visible: rowRoot.sectionKey === "" && rowRoot.badgeColor === ""
             icon: rowRoot.iconName
             iconSize: 15
             flat: true

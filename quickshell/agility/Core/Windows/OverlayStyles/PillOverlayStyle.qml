@@ -42,14 +42,15 @@ Item {
         id: mainContainer
 
         readonly property real pillThickness: SettingsService.pillBarThickness > 0 ? SettingsService.pillBarThickness : 38
-        readonly property real barBottom: BarStyleConfig.barMarginTop("pill") + pillThickness
+        readonly property real barBottom: BarStyleConfig.currentBarMarginTop + pillThickness
         readonly property real targetYTop: Math.round(barBottom + 8)
         readonly property real targetYBottom: Math.round(parent.height - preferredHeight - 24)
+        readonly property real targetYCenter: Math.round((parent.height - preferredHeight) / 2)
         readonly property bool isBottom: widget ? widget.positionAtBottom : false
-        readonly property real targetY: isBottom ? targetYBottom : targetYTop
+        readonly property real targetY: isBottom ? targetYBottom : (SettingsService.pillPopupStyle === "center" ? targetYCenter : targetYTop)
 
         // Slide distance: slides up into the pill bar when at top, or down when at bottom
-        readonly property real slideDistance: isBottom ? 48 : Math.max(36, targetYTop)
+        readonly property real slideDistance: isBottom ? 48 : (SettingsService.pillPopupStyle === "center" ? 32 : Math.max(36, targetYTop))
         readonly property real currentY: isBottom
             ? Math.round(targetY + (1 - bounceProgress) * slideDistance)
             : Math.round(targetY - (1 - bounceProgress) * slideDistance)

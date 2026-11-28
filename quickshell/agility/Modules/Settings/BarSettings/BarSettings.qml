@@ -52,8 +52,18 @@ AppContainer {
             }
         }
 
-        Divider {
-            visible: SettingsService.barIslandMode || SettingsService.barPillMode
+        SettingToggle {
+            visible: SettingsService.barIslandMode
+            label: "Notch Style"
+            description: "Attach the island to the top of the screen as an Apple-style notch"
+            onCheckedChanged: {
+                if (checked !== SettingsService.islandNotchMode)
+                    SettingsService.islandNotchMode = checked;
+            }
+
+            Binding on checked {
+                value: SettingsService.islandNotchMode
+            }
         }
 
         SettingToggle {
@@ -68,9 +78,6 @@ AppContainer {
             Binding on checked {
                 value: SettingsService.barAutoHide
             }
-        }
-
-        Divider {
         }
 
         SettingToggle {
@@ -121,6 +128,19 @@ AppContainer {
         icon: "tune"
         visible: SettingsService.barPillMode
 
+        SettingToggle {
+            label: "Attached Bar"
+            description: "Attach the pill bar flush against the top edge of the screen"
+            onCheckedChanged: {
+                if (checked !== SettingsService.pillAttachedBar)
+                    SettingsService.pillAttachedBar = checked;
+            }
+
+            Binding on checked {
+                value: SettingsService.pillAttachedBar
+            }
+        }
+
         SettingSegmented {
             label: "Popup Style"
             description: "Choose how options and menus open (Sided, Top, or Center)"
@@ -140,9 +160,6 @@ AppContainer {
             }
         }
 
-        Divider {
-        }
-
         SettingSegmented {
             label: "Widget Layout"
             description: "Choose how widgets are arranged across the bar"
@@ -159,9 +176,6 @@ AppContainer {
             }
         }
 
-        Divider {
-        }
-
         ThemedSlider {
             label: "Bar Width"
             from: 30
@@ -173,9 +187,6 @@ AppContainer {
             onMoved: (val) => {
                 SettingsService.pillBarWidthPercent = Math.round(val);
             }
-        }
-
-        Divider {
         }
 
         ThemedSlider {
@@ -215,10 +226,6 @@ AppContainer {
             onActivated: (value) => {
                 SettingsService.barIconMode = value;
             }
-        }
-
-        Divider {
-            visible: SettingsService.barIconMode === "single"
         }
 
         ColumnLayout {
@@ -275,10 +282,6 @@ AppContainer {
             }
         }
 
-        Divider {
-            visible: SettingsService.barIconMode === "cycle"
-        }
-
         ThemedSlider {
             visible: SettingsService.barIconMode === "cycle"
             label: "Cycle Interval"
@@ -291,10 +294,6 @@ AppContainer {
             onMoved: (val) => {
                 SettingsService.barIconCycleInterval = Math.round(val);
             }
-        }
-
-        Divider {
-            visible: SettingsService.barIconMode === "cycle"
         }
 
         ColumnLayout {
@@ -358,10 +357,6 @@ AppContainer {
                     }
                 }
             }
-        }
-
-        Divider {
-            visible: SettingsService.barIconMode === "custom"
         }
 
         ColumnLayout {

@@ -236,6 +236,129 @@ AppContainer {
         loadSettingsProc.running = true;
     }
 
+    // ─── Section 0: Desktop Wallpaper Composition ───
+    AppGroup {
+        id: desktopCompositionGroup
+
+        readonly property var shapeOptions: ["Arch", "Cookie7Sided", "Cookie4Sided", "Clover4Leaf", "Pill", "Circle", "Square", "Gem", "Flower"]
+
+        title: "Desktop Wallpaper Composition"
+        icon: "picture"
+        badge: SettingsService.desktopCompositionEnabled ? "Active" : "Disabled"
+
+        SettingToggle {
+            label: "Wallpaper Composition"
+            description: "Show dimmed active wallpaper with a centered focal shape on the desktop"
+            checked: SettingsService.desktopCompositionEnabled
+            onToggled: (val) => {
+                SettingsService.desktopCompositionEnabled = val;
+            }
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Constants.sizeMd
+            enabled: SettingsService.desktopCompositionEnabled
+            opacity: enabled ? 1.0 : 0.45
+
+            SettingToggle {
+                label: "Background Dimming"
+                description: "Visibly dim the full-screen desktop wallpaper behind the focal shape"
+                checked: SettingsService.desktopBackdropDimEnabled
+                onToggled: (val) => {
+                    SettingsService.desktopBackdropDimEnabled = val;
+                }
+            }
+
+            ThemedSlider {
+                label: "Dim Strength"
+                from: 0
+                to: 90
+                stepSize: 5
+                suffix: "%"
+                decimals: 0
+                enabled: SettingsService.desktopCompositionEnabled && SettingsService.desktopBackdropDimEnabled
+                value: Math.round(SettingsService.desktopBackdropDimStrength * 100)
+                onMoved: (val) => {
+                    SettingsService.desktopBackdropDimStrength = Math.round(val) / 100.0;
+                }
+            }
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Constants.sizeMd
+            enabled: SettingsService.desktopCompositionEnabled
+            opacity: enabled ? 1.0 : 0.45
+
+            SettingToggle {
+                label: "Central Wallpaper Shape"
+                description: "Highlight a brighter, larger crop of the active wallpaper in the center"
+                checked: SettingsService.desktopCenterShapeEnabled
+                onToggled: (val) => {
+                    SettingsService.desktopCenterShapeEnabled = val;
+                }
+            }
+
+            ThemedSelect {
+                label: "Focal Shape"
+                description: "Silhouette for the centered wallpaper frame"
+                enabled: SettingsService.desktopCompositionEnabled && SettingsService.desktopCenterShapeEnabled
+                opacity: enabled ? 1.0 : 0.5
+                model: desktopCompositionGroup.shapeOptions
+                currentIndex: {
+                    let idx = desktopCompositionGroup.shapeOptions.indexOf(SettingsService.desktopCenterShape);
+                    return idx !== -1 ? idx : 0;
+                }
+                onActivated: (idx) => {
+                    SettingsService.desktopCenterShape = desktopCompositionGroup.shapeOptions[idx];
+                }
+            }
+
+            ThemedSlider {
+                label: "Central Shape Size"
+                from: 32
+                to: 76
+                stepSize: 2
+                suffix: "%"
+                decimals: 0
+                enabled: SettingsService.desktopCompositionEnabled && SettingsService.desktopCenterShapeEnabled
+                value: Math.round(SettingsService.desktopCenterShapeSize * 100)
+                onMoved: (val) => {
+                    SettingsService.desktopCenterShapeSize = Math.round(val) / 100.0;
+                }
+            }
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Constants.sizeMd
+
+            SettingToggle {
+                label: "Reveal & Hide Animation"
+                description: "Animate wallpaper composition smoothly on toggle"
+                checked: SettingsService.desktopCompositionAnimEnabled
+                onToggled: (val) => {
+                    SettingsService.desktopCompositionAnimEnabled = val;
+                }
+            }
+
+            ThemedSlider {
+                label: "Animation Speed"
+                from: 0.5
+                to: 2.0
+                stepSize: 0.1
+                suffix: "x"
+                decimals: 1
+                enabled: SettingsService.desktopCompositionAnimEnabled
+                value: SettingsService.desktopCompositionAnimSpeed
+                onMoved: (val) => {
+                    SettingsService.desktopCompositionAnimSpeed = Math.round(val * 10) / 10;
+                }
+            }
+        }
+    }
+
     // ─── Section 1: Master Controls & Desktop Integration ───
     AppGroup {
         title: "Desktop Widgets Master Configuration"
@@ -357,9 +480,9 @@ AppContainer {
                 }
             }
 
-            RowLayout {
+            Flow {
                 Layout.fillWidth: true
-                spacing: Constants.sizeSm
+                spacing: Constants.sizeXs
 
                 Repeater {
                     model: [
@@ -370,8 +493,8 @@ AppContainer {
                     ]
 
                     Rectangle {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 30
+                        implicitWidth: scaleBtnTxt.implicitWidth + 20
+                        implicitHeight: 28
                         radius: Constants.sizeXs
                         property bool isCurrent: Math.abs(widgetsSettingsRoot.globalScaleValue - modelData.val) < 0.04
                         color: isCurrent ? Theme.bgAccent : Theme.bgSecondary
@@ -379,6 +502,7 @@ AppContainer {
                         border.color: isCurrent ? Theme.accent : Theme.border
 
                         ThemedText {
+                            id: scaleBtnTxt
                             anchors.centerIn: parent
                             text: modelData.label
                             customSize: 11
@@ -406,7 +530,7 @@ AppContainer {
 
         GridLayout {
             Layout.fillWidth: true
-            columns: 2
+            columns: (widgetsSettingsRoot.width < 580 ? 1 : 2)
             rowSpacing: Constants.sizeSm
             columnSpacing: Constants.sizeSm
 
@@ -538,166 +662,173 @@ AppContainer {
             Layout.fillWidth: true
             spacing: Constants.sizeSm
 
-            RowLayout {
+            // Category Filter Pills (Responsive Flow)
+            Flow {
                 Layout.fillWidth: true
-                spacing: Constants.sizeSm
+                spacing: Constants.sizeXs
 
-                // Category Filter Pills
-                RowLayout {
-                    spacing: Constants.size2Xs
+                Repeater {
+                    model: widgetsSettingsRoot.allCategories
 
-                    Repeater {
-                        model: widgetsSettingsRoot.allCategories
+                    Rectangle {
+                        implicitHeight: 28
+                        implicitWidth: catText.implicitWidth + 18
+                        radius: Constants.sizeXs
+                        property bool isCur: widgetsSettingsRoot.selectedCategory === modelData
+                        color: isCur ? Theme.accent : Theme.bgSecondary
+                        border.width: 1
+                        border.color: isCur ? Theme.accent : Theme.border
 
-                        Rectangle {
-                            Layout.preferredHeight: 30
-                            Layout.preferredWidth: catText.implicitWidth + 18
-                            radius: Constants.sizeXs
-                            property bool isCur: widgetsSettingsRoot.selectedCategory === modelData
-                            color: isCur ? Theme.accent : Theme.bgSecondary
-                            border.width: 1
-                            border.color: isCur ? Theme.accent : Theme.border
-
-                            ThemedText {
-                                id: catText
-                                anchors.centerIn: parent
-                                text: modelData
-                                customSize: 11
-                                font.weight: parent.isCur ? Font.Bold : Font.Normal
-                                color: parent.isCur ? Theme.bg : Theme.fg
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: widgetsSettingsRoot.selectedCategory = modelData
-                            }
+                        ThemedText {
+                            id: catText
+                            anchors.centerIn: parent
+                            text: modelData
+                            customSize: 11
+                            font.weight: parent.isCur ? Font.Bold : Font.Normal
+                            color: parent.isCur ? Theme.bg : Theme.fg
                         }
-                    }
-                }
 
-                Item { Layout.fillWidth: true }
-
-                // Batch Actions
-                Rectangle {
-                    Layout.preferredHeight: 30
-                    Layout.preferredWidth: 84
-                    radius: Constants.sizeXs
-                    color: Theme.bgSecondary
-                    border.width: 1
-                    border.color: Theme.border
-
-                    ThemedText {
-                        anchors.centerIn: parent
-                        text: "Enable All"
-                        customSize: 11
-                        font.weight: Font.Medium
-                        color: Theme.accent
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: widgetsSettingsRoot.setAllWidgets(true)
-                    }
-                }
-
-                Rectangle {
-                    Layout.preferredHeight: 30
-                    Layout.preferredWidth: 84
-                    radius: Constants.sizeXs
-                    color: Theme.bgSecondary
-                    border.width: 1
-                    border.color: Theme.border
-
-                    ThemedText {
-                        anchors.centerIn: parent
-                        text: "Disable All"
-                        customSize: 11
-                        font.weight: Font.Medium
-                        color: Theme.muted
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: widgetsSettingsRoot.setAllWidgets(false)
-                    }
-                }
-
-                Rectangle {
-                    Layout.preferredHeight: 30
-                    Layout.preferredWidth: 104
-                    radius: Constants.sizeXs
-                    color: Theme.bgSecondary
-                    border.width: 1
-                    border.color: Theme.border
-
-                    ThemedText {
-                        anchors.centerIn: parent
-                        text: "Reset Positions"
-                        customSize: 11
-                        font.weight: Font.Medium
-                        color: Theme.fg
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: widgetsSettingsRoot.resetLayoutPositions()
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: widgetsSettingsRoot.selectedCategory = modelData
+                        }
                     }
                 }
             }
 
-            // Search Bar Input
-            Rectangle {
+            // Search Bar & Action Buttons
+            RowLayout {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 34
-                radius: Constants.sizeXs
-                color: Theme.bgSecondary
-                border.width: 1
-                border.color: searchInput.activeFocus ? Theme.accent : Theme.border
+                spacing: Constants.sizeSm
 
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: Constants.sizeSm
-                    anchors.rightMargin: Constants.sizeSm
-                    spacing: Constants.sizeSm
+                // Search Bar Input
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 32
+                    radius: Constants.sizeXs
+                    color: Theme.bgSecondary
+                    border.width: 1
+                    border.color: searchInput.activeFocus ? Theme.accent : Theme.border
 
-                    DesktopWidgets.AweIcon {
-                        name: "search"
-                        size: 14
-                        color: Theme.muted
-                    }
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: Constants.sizeSm
+                        anchors.rightMargin: Constants.sizeSm
+                        spacing: Constants.sizeSm
 
-                    TextInput {
-                        id: searchInput
-                        Layout.fillWidth: true
-                        color: Theme.fg
-                        font.pixelSize: 12
-                        clip: true
-                        onTextChanged: widgetsSettingsRoot.searchQuery = text.toLowerCase().trim()
-
-                        ThemedText {
-                            visible: !searchInput.text
-                            text: "Search widgets by name or description..."
-                            customSize: 11
+                        DesktopWidgets.AweIcon {
+                            name: "search"
+                            size: 14
                             color: Theme.muted
                         }
-                    }
 
-                    ThemedText {
-                        visible: searchInput.text !== ""
-                        text: "Clear"
-                        customSize: 10
-                        color: Theme.muted
+                        TextInput {
+                            id: searchInput
+                            Layout.fillWidth: true
+                            color: Theme.fg
+                            font.pixelSize: 12
+                            clip: true
+                            onTextChanged: widgetsSettingsRoot.searchQuery = text.toLowerCase().trim()
+
+                            ThemedText {
+                                visible: !searchInput.text
+                                text: "Search widgets..."
+                                customSize: 11
+                                color: Theme.muted
+                            }
+                        }
+
+                        ThemedText {
+                            visible: searchInput.text !== ""
+                            text: "Clear"
+                            customSize: 10
+                            color: Theme.muted
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    searchInput.text = "";
+                                    widgetsSettingsRoot.searchQuery = "";
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Batch Actions
+                RowLayout {
+                    spacing: Constants.size2Xs
+
+                    Rectangle {
+                        Layout.preferredHeight: 32
+                        Layout.preferredWidth: enableAllTxt.implicitWidth + 16
+                        radius: Constants.sizeXs
+                        color: Theme.bgSecondary
+                        border.width: 1
+                        border.color: Theme.border
+
+                        ThemedText {
+                            id: enableAllTxt
+                            anchors.centerIn: parent
+                            text: "Enable All"
+                            customSize: 11
+                            font.weight: Font.Medium
+                            color: Theme.accent
+                        }
+
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                searchInput.text = "";
-                                widgetsSettingsRoot.searchQuery = "";
-                            }
+                            onClicked: widgetsSettingsRoot.setAllWidgets(true)
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.preferredHeight: 32
+                        Layout.preferredWidth: disableAllTxt.implicitWidth + 16
+                        radius: Constants.sizeXs
+                        color: Theme.bgSecondary
+                        border.width: 1
+                        border.color: Theme.border
+
+                        ThemedText {
+                            id: disableAllTxt
+                            anchors.centerIn: parent
+                            text: "Disable All"
+                            customSize: 11
+                            font.weight: Font.Medium
+                            color: Theme.muted
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: widgetsSettingsRoot.setAllWidgets(false)
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.preferredHeight: 32
+                        Layout.preferredWidth: resetPosTxt.implicitWidth + 16
+                        radius: Constants.sizeXs
+                        color: Theme.bgSecondary
+                        border.width: 1
+                        border.color: Theme.border
+
+                        ThemedText {
+                            id: resetPosTxt
+                            anchors.centerIn: parent
+                            text: "Reset"
+                            customSize: 11
+                            font.weight: Font.Medium
+                            color: Theme.fg
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: widgetsSettingsRoot.resetLayoutPositions()
                         }
                     }
                 }
@@ -707,7 +838,7 @@ AppContainer {
         // 2-Column Responsive Grid of all 24 widgets
         GridLayout {
             Layout.fillWidth: true
-            columns: 2
+            columns: (widgetsSettingsRoot.width < 580 ? 1 : 2)
             rowSpacing: Constants.sizeSm
             columnSpacing: Constants.sizeSm
 
@@ -818,9 +949,11 @@ AppContainer {
         title: "Desktop Layout Presets"
         icon: "layout"
 
-        RowLayout {
+        GridLayout {
             Layout.fillWidth: true
-            spacing: Constants.sizeSm
+            columns: (widgetsSettingsRoot.width < 500 ? 1 : 2)
+            rowSpacing: Constants.sizeSm
+            columnSpacing: Constants.sizeSm
 
             Repeater {
                 model: [
@@ -832,7 +965,7 @@ AppContainer {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 80
+                    Layout.preferredHeight: 66
                     radius: Constants.sizeSm
                     color: Theme.bgSecondary
                     border.width: 1
@@ -841,7 +974,7 @@ AppContainer {
                     ColumnLayout {
                         anchors.fill: parent
                         anchors.margins: Constants.sizeSm
-                        spacing: 4
+                        spacing: 3
 
                         ThemedText {
                             text: modelData.title
@@ -856,6 +989,8 @@ AppContainer {
                             color: Theme.muted
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
                         }
                     }
 
@@ -876,7 +1011,7 @@ AppContainer {
         icon: "widgets"
         badge: "End"
 
-        RowLayout {
+        ColumnLayout {
             Layout.fillWidth: true
             spacing: Constants.sizeSm
 
@@ -887,39 +1022,44 @@ AppContainer {
                 Layout.fillWidth: true
             }
 
-            Repeater {
-                model: [
-                    { label: "Defaults", act: "defaults" },
-                    { label: "Enable All", act: "all" },
-                    { label: "Disable All", act: "none" },
-                    { label: "Reset Layout", act: "reset" }
-                ]
-                delegate: Rectangle {
-                    required property var modelData
-                    implicitHeight: 30
-                    implicitWidth: endBatchTxt.implicitWidth + 18
-                    radius: Constants.sizeXs
-                    color: Theme.bgSecondary
-                    border.width: 1
-                    border.color: Theme.border
+            Flow {
+                Layout.fillWidth: true
+                spacing: Constants.sizeXs
 
-                    ThemedText {
-                        id: endBatchTxt
-                        anchors.centerIn: parent
-                        text: modelData.label
-                        customSize: 11
-                        font.weight: Font.Medium
-                        color: modelData.act === "all" ? Theme.accent : Theme.fg
-                    }
+                Repeater {
+                    model: [
+                        { label: "Defaults", act: "defaults" },
+                        { label: "Enable All", act: "all" },
+                        { label: "Disable All", act: "none" },
+                        { label: "Reset Layout", act: "reset" }
+                    ]
+                    delegate: Rectangle {
+                        required property var modelData
+                        implicitHeight: 28
+                        implicitWidth: endBatchTxt.implicitWidth + 18
+                        radius: Constants.sizeXs
+                        color: Theme.bgSecondary
+                        border.width: 1
+                        border.color: Theme.border
 
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (modelData.act === "defaults") EndSuite.EndWidgetStore.applyDefaultVisibility();
-                            else if (modelData.act === "all") EndSuite.EndWidgetStore.setAllVisibility(true);
-                            else if (modelData.act === "none") EndSuite.EndWidgetStore.setAllVisibility(false);
-                            else EndSuite.EndWidgetStore.resetLayouts();
+                        ThemedText {
+                            id: endBatchTxt
+                            anchors.centerIn: parent
+                            text: modelData.label
+                            customSize: 11
+                            font.weight: Font.Medium
+                            color: modelData.act === "all" ? Theme.accent : Theme.fg
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (modelData.act === "defaults") EndSuite.EndWidgetStore.applyDefaultVisibility();
+                                else if (modelData.act === "all") EndSuite.EndWidgetStore.setAllVisibility(true);
+                                else if (modelData.act === "none") EndSuite.EndWidgetStore.setAllVisibility(false);
+                                else EndSuite.EndWidgetStore.resetLayouts();
+                            }
                         }
                     }
                 }
@@ -928,7 +1068,7 @@ AppContainer {
 
         GridLayout {
             Layout.fillWidth: true
-            columns: 2
+            columns: (widgetsSettingsRoot.width < 580 ? 1 : 2)
             rowSpacing: Constants.sizeSm
             columnSpacing: Constants.sizeSm
 

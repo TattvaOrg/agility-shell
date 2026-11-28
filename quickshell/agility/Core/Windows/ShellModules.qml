@@ -13,6 +13,7 @@ import qs.Modules.Music
 import qs.Modules.NotificationCenter
 import qs.Modules.PackageManager
 import qs.Modules.PowerMenu
+import qs.Modules.ScreenCapture
 import qs.Modules.Settings
 import qs.Modules.WallpaperSelector
 
@@ -90,6 +91,11 @@ Item {
 
     WidgetLoader {
         widgetId: "screenshot"
+
+        sourceComponent: Component {
+            ScreenCapture {
+            }
+        }
     }
 
     WidgetLoader {

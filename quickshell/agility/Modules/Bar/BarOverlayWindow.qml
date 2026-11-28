@@ -40,9 +40,40 @@ PanelWindow {
         || (pillPanelsLoader.item && (pillPanelsLoader.item.hasAnyPanelOpen || pillPanelsLoader.item.isConvexCenterOpen))
         || AppState.activeTrayItem !== null
         || AppState.hasActiveNotification
-    property bool isHoverRevealed: (barHoverHandler.hovered || topEdgeHoverHandler.hovered)
+    readonly property bool isHoveringBarOrEdge: (barHoverHandler.hovered || topEdgeHoverHandler.hovered)
+    property bool isHoverRevealed: false
+
+    onIsHoveringBarOrEdgeChanged: {
+        if (isHoveringBarOrEdge) {
+            unrevealDebounceTimer.stop();
+            isHoverRevealed = true;
+        } else {
+            unrevealDebounceTimer.restart();
+        }
+    }
+
+    Timer {
+        id: unrevealDebounceTimer
+        interval: 220
+        repeat: false
+        onTriggered: {
+            if (!root.isHoveringBarOrEdge) {
+                root.isHoverRevealed = false;
+            }
+        }
+    }
+
     readonly property bool shouldBarHide: autoHideEnabled && AppState.hasWindowOnScreen && !hasAnyOpenWidget && !isHoverRevealed
     readonly property bool isBarHidden: barTranslate.y <= (barHiddenY + 4)
+
+    onAutoHideEnabledChanged: {
+        if (!autoHideEnabled) {
+            hideDebounceTimer.stop();
+            unrevealDebounceTimer.stop();
+            barSlideUpAnim.stop();
+            barSlideDownAnim.restart();
+        }
+    }
 
     onShouldBarHideChanged: {
         if (shouldBarHide) {
@@ -446,7 +477,7 @@ PanelWindow {
             notificationService: root.notificationService
             mainPanelWidget: null
             x: root.isPill ? 0 : root.currentBarMarginSide
-            y: root.currentBarMarginTop
+            y: (root.isPill && SettingsService.pillAttachedBar) ? 0 : ((SettingsService.barIslandMode && SettingsService.islandNotchMode) ? 0 : root.currentBarMarginTop)
             width: root.isPill ? root.width : (root.width - root.currentBarMarginSide * 2)
             height: (SettingsService.barIslandMode && barStrip.currentHeight > 0) ? barStrip.currentHeight : root.currentBarHeight
             transformOrigin: Item.Top
@@ -462,15 +493,15 @@ PanelWindow {
             ]
         }
 
-        // Top edge reveal trigger (active only when bar is auto-hidden)
+        // Top edge reveal trigger (active across top when bar is hidden or retracting)
         Item {
             id: topEdgeTrigger
 
             anchors.top: parent.top
-            x: root.isPill ? (barStrip.x + barStrip.centerX) : barStrip.x
-            width: root.isPill ? barStrip.centerWidth : barStrip.width
-            height: 4
-            visible: root.autoHideEnabled && root.isBarHidden
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 6
+            visible: root.autoHideEnabled && (root.isBarHidden || barSlideUpAnim.running || (barTranslate.y < -4))
             z: 99
 
             HoverHandler {
@@ -487,13 +518,13 @@ PanelWindow {
             y: Math.max(0, barStrip.y + barTranslate.y)
             width: root.isPill ? barStrip.centerWidth : barStrip.width
             height: barStrip.height
-            visible: !root.isBarHidden
+            visible: !root.isBarHidden || barSlideDownAnim.running
             z: 40
 
             HoverHandler {
                 id: barHoverHandler
                 enabled: root.autoHideEnabled && parent.visible
-                margin: 4
+                margin: 6
             }
         }
 
@@ -519,10 +550,10 @@ PanelWindow {
 
         // Top edge trigger when bar is hidden under auto-hide
         Region {
-            x: (root.autoHideEnabled && root.isBarHidden) ? (root.isPill ? (barStrip.x + barStrip.centerX) : barStrip.x) : 0
+            x: 0
             y: 0
-            width: (root.autoHideEnabled && root.isBarHidden) ? (root.isPill ? barStrip.centerWidth : barStrip.width) : 0
-            height: (root.autoHideEnabled && root.isBarHidden) ? 4 : 0
+            width: (root.autoHideEnabled && (root.isBarHidden || barSlideUpAnim.running || (barTranslate.y < -4))) ? root.width : 0
+            height: (root.autoHideEnabled && (root.isBarHidden || barSlideUpAnim.running || (barTranslate.y < -4))) ? 6 : 0
         }
 
         // Expandable Host Overlay

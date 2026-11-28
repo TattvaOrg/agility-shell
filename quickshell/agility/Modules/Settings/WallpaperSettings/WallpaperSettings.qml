@@ -321,9 +321,6 @@ AppContainer {
                 }
             }
 
-            Divider {
-            }
-
             SettingSegmented {
                 label: "Transition Frame Rate"
                 model: [{
@@ -343,10 +340,6 @@ AppContainer {
                 onActivated: (val) => {
                     HyprlandService.wpTransitionFps = val;
                 }
-            }
-
-            Divider {
-                visible: HyprlandService.wpTransitionType === "wipe" || HyprlandService.wpTransitionType === "wave"
             }
 
             ThemedSlider {

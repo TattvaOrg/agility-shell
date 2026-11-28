@@ -86,12 +86,12 @@ ColumnLayout {
                         if (!root.showDividers)
                             return false;
 
-                        if (!targetChild || !targetChild.visible || ('delegate' in targetChild && 'model' in targetChild))
+                        if (!targetChild || !targetChild.visible || targetChild.height <= 1 || ('delegate' in targetChild && 'model' in targetChild))
                             return false;
 
                         for (let i = index + 1; i < contentLayout.children.length; i++) {
                             let c = contentLayout.children[i];
-                            if (c.visible && !('delegate' in c && 'model' in c))
+                            if (c.visible && c.height > 1 && !('delegate' in c && 'model' in c))
                                 return true;
                         }
                         return false;

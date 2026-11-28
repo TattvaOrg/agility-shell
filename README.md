@@ -276,8 +276,8 @@ class node_shell_qml toneNeutral
 Contributions are always welcome! Please check the issues tab, follow our descriptive branching workflow, and submit a pull request.
 
 Special thanks and attributions to:
-- **[Minflair](https://github.com/t4lentles5/minflair)** : The modular Quickshell QML frontend architecture to use as a Agility's new rust + qml releses.
-- **[caffyne-shell](https://github.com/caffyne-org/caffyne-shell)**: For foundational ideas and inspiration and python based desktop shell (Agility's older versions).
-- **[pctrade/end4-pC](https://github.com/pctrade/end4-pC)** *(GNU GPL v3.0)* and **[end-4/dots-hyprland](https://github.com/end-4/dots-hyprland)** (`illogical-impulse`, *GNU GPL v3.0*): For Desktop Wallpaper Composition & End Widgets)
+- **[Minflair](https://github.com/t4lentles5/minflair)** *(GPL v3.0)* : The modular Quickshell QML frontend architecture to use as a Agility's new rust + qml releses.
+- **[caffyne-shell](https://github.com/caffyne-org/caffyne-shell)** *(GPL v3.0)* : For foundational ideas and inspiration and python based desktop shell (Agility's older versions).
+- **[pctrade/end4-pC](https://github.com/pctrade/end4-pC)** *(GPL v3.0)* : For Desktop Wallpaper Composition & End Widgets.
 
 

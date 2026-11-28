@@ -103,7 +103,7 @@ ShellRoot {
         id: barSurface
 
         readonly property int barHeight: BarStyleConfig.barHeight(SettingsService.barStyle)
-        readonly property int barMarginTop: BarStyleConfig.barMarginTop(SettingsService.barStyle)
+        readonly property int barMarginTop: BarStyleConfig.currentBarMarginTop
         readonly property int barMarginSide: BarStyleConfig.barMarginSide(SettingsService.barStyle)
 
         WlrLayershell.layer: WlrLayer.Top

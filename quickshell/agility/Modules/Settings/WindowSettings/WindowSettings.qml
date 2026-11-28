@@ -72,10 +72,6 @@ AppContainer {
             }
         }
 
-        Divider {
-            visible: SettingsService.settingsWindowMode === "boxed"
-        }
-
         ThemedSlider {
             visible: SettingsService.settingsWindowMode === "boxed"
             label: "Box Width"
@@ -89,10 +85,6 @@ AppContainer {
                 SettingsService.settingsBoxedWidth = Math.round(val);
                 SettingsService.saveSettings();
             }
-        }
-
-        Divider {
-            visible: SettingsService.settingsWindowMode === "boxed"
         }
 
         ThemedSlider {

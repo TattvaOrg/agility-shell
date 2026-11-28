@@ -49,6 +49,19 @@ QtObject {
         return 40; // convex
     }
 
+    readonly property int currentBarMarginTop: {
+        if (SettingsService.barStyle === "gaming" || SettingsService.barStyle === "convex")
+            return 0;
+
+        if (SettingsService.barStyle === "pill")
+            return SettingsService.pillAttachedBar ? 0 : 4;
+
+        if (SettingsService.barStyle === "island")
+            return SettingsService.islandNotchMode ? 0 : 8;
+
+        return 8;
+    }
+
     function barMarginTop(style) {
         if (style === "gaming")
             return 0;
@@ -57,7 +70,10 @@ QtObject {
             return 0;
 
         if (style === "pill")
-            return 8;
+            return SettingsService.pillAttachedBar ? 0 : 4;
+
+        if (style === "island")
+            return SettingsService.islandNotchMode ? 0 : 8;
 
         return 8; // island
     }

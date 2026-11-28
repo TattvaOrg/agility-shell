@@ -36,12 +36,15 @@ Item {
     // Bar Style Interface
     readonly property real leftWidth: 0
     readonly property real rightWidth: 0
-    readonly property real centerX: leftPill ? leftPill.x : 0
-    readonly property real centerWidth: (leftPill && rightPill) ? Math.max(0, (rightPill.x + rightPill.width) - leftPill.x) : width
+    readonly property real centerX: SettingsService.islandNotchMode ? (notchItem ? notchItem.x : 0) : (leftPill ? leftPill.x : 0)
+    readonly property real centerWidth: SettingsService.islandNotchMode ? (notchItem ? notchItem.width : 0) : ((leftPill && rightPill) ? Math.max(0, (rightPill.x + rightPill.width) - leftPill.x) : width)
     readonly property bool isExpanded: false
     readonly property string activeBarStyle: "island"
     // Geometry exposed for popupSurface mask
     readonly property real blockX: {
+        if (SettingsService.islandNotchMode && notchItem)
+            return islandBar.x + notchItem.x;
+
         if (activeIslandTarget === "left")
             return islandBar.x + leftPill.x + (leftPill.isTranslated ? -4 : 0);
 
@@ -51,6 +54,9 @@ Item {
         return islandBar.x + centerPill.x;
     }
     readonly property real blockY: {
+        if (SettingsService.islandNotchMode)
+            return 0;
+
         if (activeIslandTarget === "left")
             return leftPill.y + (leftPill.isTranslated ? 4 : 0);
 
@@ -60,6 +66,9 @@ Item {
         return centerPill.y + (centerPill.isTranslated ? 4 : 0);
     }
     readonly property real blockWidth: {
+        if (SettingsService.islandNotchMode && notchItem)
+            return notchItem.width;
+
         if (activeIslandTarget === "left")
             return leftPill.width;
 
@@ -69,6 +78,9 @@ Item {
         return centerPill.width;
     }
     readonly property real blockHeight: {
+        if (SettingsService.islandNotchMode && notchItem)
+            return notchItem.height;
+
         if (activeIslandTarget === "left")
             return leftPill.height;
 
@@ -77,27 +89,34 @@ Item {
 
         return centerPill.height;
     }
-    readonly property real currentHeight: Math.max(leftPill.height + (leftPill.isTranslated ? 4 : 0), Math.max(centerPill.height + (centerPill.isTranslated ? 4 : 0), rightPill.height + (rightPill.isTranslated ? 4 : 0)))
-    readonly property real totalIdleWidth: (leftPill && rightPill) ? Math.max(0, (rightPill.x + rightPill.width) - leftPill.x) : 260
+    readonly property real currentHeight: SettingsService.islandNotchMode ? (notchItem ? notchItem.height : 32) : Math.max(leftPill.height + (leftPill.isTranslated ? 4 : 0), Math.max(centerPill.height + (centerPill.isTranslated ? 4 : 0), rightPill.height + (rightPill.isTranslated ? 4 : 0)))
+    readonly property real totalIdleWidth: SettingsService.islandNotchMode ? (notchItem ? notchItem.width : 260) : ((leftPill && rightPill) ? Math.max(0, (rightPill.x + rightPill.width) - leftPill.x) : 260)
 
     function getTargetPill(panel) {
         if (panel === "dashboard")
             return "left";
 
-        if (islandBar.showMediaOnRight) {
+        if (SettingsService.islandNotchMode) {
+            if (panel === "controlCenter")
+                return "right";
             if (panel === "music")
                 return "right";
-
-            if (panel === "controlCenter")
-                return "center";
-
         } else {
-            if (panel === "controlCenter")
-                return "right";
+            if (islandBar.showMediaOnRight) {
+                if (panel === "music")
+                    return "right";
 
-            if (panel === "music")
-                return "center";
+                if (panel === "controlCenter")
+                    return "center";
 
+            } else {
+                if (panel === "controlCenter")
+                    return "right";
+
+                if (panel === "music")
+                    return "center";
+
+            }
         }
         if (panel === "clock" || panel === "launcher" || panel === "clipboard" || panel === "wallpaper" || panel === "notificationsCenter" || panel === "screenshot" || panel === "powerMenu")
             return "center";
@@ -301,6 +320,16 @@ Item {
         anchors.right: parent ? parent.right : undefined
         anchors.top: parent ? parent.top : undefined
         height: islandBar.currentHeight
+
+        IslandNotch {
+            id: notchItem
+
+            islandContainer: islandContainer
+            islandBar: islandBar
+            leftPill: leftPill
+            centerPill: centerPill
+            rightPill: rightPill
+        }
 
         IslandLeftPill {
             id: leftPill

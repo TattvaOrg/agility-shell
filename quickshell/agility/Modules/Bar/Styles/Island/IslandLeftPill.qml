@@ -9,10 +9,12 @@ IslandBackground {
     required property QtObject islandBar
     required property QtObject islandComponents
     required property Item centerPill
+    enableBackground: !SettingsService.islandNotchMode
     property real openProgress: 0
     readonly property bool isTarget: islandBar.activeIslandTarget === "left" && (islandBar.isOpen || islandBar.isRemoving)
     readonly property bool isHovered: leftHover.hovered && !islandBar.isOpen && openProgress === 0
-    readonly property bool isTranslated: isHovered || isTarget || openProgress > 0
+    readonly property bool isTranslated: !SettingsService.islandNotchMode && (isHovered || isTarget || openProgress > 0)
+    readonly property real otherOpenProgress: SettingsService.islandNotchMode ? Math.max(centerPill.openProgress, (islandBar.activeIslandTarget === "right" && (islandBar.isOpen || islandBar.isRemoving)) ? 1 : 0) : 0
     readonly property real idleW: Constants.size3Xl
     readonly property real idleH: Constants.size3Xl
     readonly property real idleR: Constants.sizeLg
@@ -43,7 +45,7 @@ IslandBackground {
 
     Item {
         anchors.fill: parent
-        opacity: Math.min(1, Math.max(0, 1 - root.openProgress / 0.15))
+        opacity: Math.min(1, Math.max(0, 1 - Math.max(root.openProgress, root.otherOpenProgress) / 0.15))
         visible: opacity > 0.001
         clip: true
 

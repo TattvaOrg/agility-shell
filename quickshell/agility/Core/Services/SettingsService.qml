@@ -30,6 +30,8 @@ Item {
     property bool barConvexMode: barStyle === "convex"
     property bool barPillMode: barStyle === "pill"
     property string islandRightMode: "auto"
+    property bool islandNotchMode: false
+    property bool pillAttachedBar: false
     property int pillBarWidthPercent: 60
     property string pillPopupStyle: "top"
     property string pillWidgetLayout: "distributed"
@@ -111,6 +113,33 @@ Item {
     property string settingsCustomBackgroundImage: ""
     property real settingsCustomBackgroundDim: 0.60
     property real settingsCustomBackgroundBlur: 20.0
+
+    // System Icons Theme
+    property string systemIconTheme: "soft" // "soft", "liquid", "matt"
+
+    function getSystemIcon(sectionKey) {
+        if (!sectionKey)
+            return "";
+        let theme = systemIconTheme || "soft";
+        if (typeof Quickshell !== "undefined" && Quickshell.shellDir) {
+            let base = Quickshell.shellDir.toString();
+            let prefix = (base.startsWith("file://") || base.startsWith("http://") || base.startsWith("https://")) ? "" : "file://";
+            return prefix + base + "/assets/system_icons/" + theme + "/" + sectionKey + ".svg";
+        }
+        return Qt.resolvedUrl("../../assets/system_icons/" + theme + "/" + sectionKey + ".svg");
+    }
+
+    function getCustomSystemIcon(theme, sectionKey) {
+        if (!sectionKey)
+            return "";
+        theme = theme || "soft";
+        if (typeof Quickshell !== "undefined" && Quickshell.shellDir) {
+            let base = Quickshell.shellDir.toString();
+            let prefix = (base.startsWith("file://") || base.startsWith("http://") || base.startsWith("https://")) ? "" : "file://";
+            return prefix + base + "/assets/system_icons/" + theme + "/" + sectionKey + ".svg";
+        }
+        return Qt.resolvedUrl("../../assets/system_icons/" + theme + "/" + sectionKey + ".svg");
+    }
 
     function syncShortcuts() {
         let payload = JSON.stringify({
@@ -218,6 +247,10 @@ Item {
             saveSettings();
 
     }
+    onSystemIconThemeChanged: {
+        if (settingsLoaded)
+            saveSettings();
+    }
     onCursorThemeChanged: {
         if (settingsLoaded) {
             saveSettings();
@@ -236,6 +269,16 @@ Item {
 
     }
     onIslandRightModeChanged: {
+        if (settingsLoaded)
+            saveSettings();
+
+    }
+    onIslandNotchModeChanged: {
+        if (settingsLoaded)
+            saveSettings();
+
+    }
+    onPillAttachedBarChanged: {
         if (settingsLoaded)
             saveSettings();
 
@@ -371,6 +414,8 @@ Item {
                 "cursorSize": settingsService.cursorSize,
                 "barStyle": settingsService.barStyle,
                 "islandRightMode": settingsService.islandRightMode,
+                "islandNotchMode": settingsService.islandNotchMode,
+                "pillAttachedBar": settingsService.pillAttachedBar,
                 "pillBarWidthPercent": settingsService.pillBarWidthPercent,
                 "pillBarThickness": settingsService.pillBarThickness,
                 "pillPopupStyle": settingsService.pillPopupStyle,
@@ -428,7 +473,8 @@ Item {
                 "desktopCenterShapeSize": settingsService.desktopCenterShapeSize,
                 "desktopCompositionAnimEnabled": settingsService.desktopCompositionAnimEnabled,
                 "desktopCompositionAnimSpeed": settingsService.desktopCompositionAnimSpeed,
-                "desktopWidgetProvider": settingsService.desktopWidgetProvider
+                "desktopWidgetProvider": settingsService.desktopWidgetProvider,
+                "systemIconTheme": settingsService.systemIconTheme
             };
             syncShortcuts();
             settingsSaver.command = ["python3", Quickshell.shellDir + "/Core/Services/scripts/save_settings.py", JSON.stringify(data)];
@@ -592,6 +638,12 @@ Item {
                         if (prefs.islandRightMode !== undefined)
                             settingsService.islandRightMode = prefs.islandRightMode;
 
+                        if (prefs.islandNotchMode !== undefined)
+                            settingsService.islandNotchMode = Boolean(prefs.islandNotchMode);
+
+                        if (prefs.pillAttachedBar !== undefined)
+                            settingsService.pillAttachedBar = Boolean(prefs.pillAttachedBar);
+
                         if (prefs.pillBarWidthPercent !== undefined) {
                             let pbw = parseInt(prefs.pillBarWidthPercent);
                             if (!isNaN(pbw) && pbw >= 30 && pbw <= 100)
@@ -753,6 +805,9 @@ Item {
                         }
                         if (prefs.desktopWidgetProvider !== undefined) {
                             settingsService.desktopWidgetProvider = (prefs.desktopWidgetProvider === "end") ? "end" : "awe";
+                        }
+                        if (prefs.systemIconTheme !== undefined) {
+                            settingsService.systemIconTheme = prefs.systemIconTheme;
                         }
 
                     } catch (e) {

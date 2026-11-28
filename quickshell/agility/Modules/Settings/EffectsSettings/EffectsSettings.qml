@@ -59,11 +59,6 @@ AppContainer {
             }
         }
 
-        Divider {
-            Layout.fillWidth: true
-            visible: true
-        }
-
         SettingRowTemplate {
             label: "Audition Sound Theme"
             description: "Play a preview sound effect to verify audio feedback"

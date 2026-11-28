@@ -19,8 +19,8 @@ Item {
     readonly property real currentHeight: baseBarHeight
     readonly property real thicknessScale: Math.max(0.68, Math.min(1.4, root.baseBarHeight / 38.0))
 
-    readonly property real centerWidth: pillContainer.implicitWidth
-    readonly property real centerX: Math.round((root.width - centerWidth) / 2)
+    readonly property real centerWidth: pillContainer.isAttached ? root.width : pillContainer.implicitWidth
+    readonly property real centerX: pillContainer.isAttached ? 0 : Math.round((root.width - centerWidth) / 2)
     readonly property real leftWidth: 0
     readonly property real rightWidth: 0
     readonly property bool isOccupied: false
@@ -34,10 +34,7 @@ Item {
     readonly property real blockWidth: centerWidth
     readonly property real blockHeight: baseBarHeight
 
-    anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    height: root.baseBarHeight
+    anchors.fill: parent
     implicitWidth: pillContainer.implicitWidth
 
     function close() {
@@ -52,6 +49,7 @@ Item {
         )
         readonly property real targetPillWidth: Math.round(root.width * (SettingsService.pillBarWidthPercent / 100))
         readonly property bool isFullWidth: SettingsService.pillBarWidthPercent >= 100
+        readonly property bool isAttached: SettingsService.pillAttachedBar
 
         readonly property real bgAlpha: (SettingsService.barGlassMode === "solid") ? 1.0 : (SettingsService.barGlassOpacity / 100)
         readonly property color baseBgColor: {
@@ -63,15 +61,20 @@ Item {
             return Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, bgAlpha);
         }
 
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.verticalCenter: parent.verticalCenter
+        anchors.fill: isAttached ? parent : undefined
+        anchors.horizontalCenter: isAttached ? undefined : parent.horizontalCenter
+        anchors.verticalCenter: isAttached ? undefined : parent.verticalCenter
         height: root.baseBarHeight
-        width: Math.max(minPillWidth, Math.min(root.width - (isFullWidth ? 0 : Constants.sizeMd * 2), targetPillWidth))
+        width: isAttached ? parent.width : Math.max(minPillWidth, Math.min(parent.width - (isFullWidth ? 0 : Constants.sizeMd * 2), targetPillWidth))
         implicitWidth: width
-        radius: isFullWidth ? Constants.sizeSm : height / 2
+        topLeftRadius: 0
+        topRightRadius: 0
+        bottomLeftRadius: isAttached ? 0 : (isFullWidth ? Constants.sizeSm : height / 2)
+        bottomRightRadius: isAttached ? 0 : (isFullWidth ? Constants.sizeSm : height / 2)
+        radius: isAttached ? 0 : (isFullWidth ? Constants.sizeSm : height / 2)
         color: baseBgColor
         border.color: (SettingsService.barGlassMode === "solid" && SettingsService.barSolidTone === "white") ? Theme.barBorder : (SettingsService.barGlassMode === "adaptive" ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.4) : Theme.barBorder)
-        border.width: 1
+        border.width: isAttached ? 0 : 1
 
         gradient: SettingsService.barGlassMode === "gradient" ? gradientDef : null
 
@@ -82,6 +85,7 @@ Item {
         }
 
         Behavior on width {
+            enabled: !pillContainer.isAttached
             NumberAnimation {
                 duration: Constants.animFast
                 easing.type: Easing.OutQuad
@@ -89,6 +93,7 @@ Item {
         }
 
         Behavior on height {
+            enabled: !pillContainer.isAttached
             NumberAnimation {
                 duration: Constants.animFast
                 easing.type: Easing.OutQuad
@@ -101,7 +106,7 @@ Item {
             }
         }
 
-        layer.enabled: true
+        layer.enabled: !pillContainer.isAttached
         layer.effect: DropShadow {
             transparentBorder: true
             color: Theme.shadow
@@ -109,6 +114,16 @@ Item {
             samples: 12
             verticalOffset: 2
             horizontalOffset: 0
+        }
+
+        Rectangle {
+            id: attachedBottomBorder
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 1
+            color: pillContainer.border.color
+            visible: pillContainer.isAttached
         }
 
         readonly property bool isDistributed: SettingsService.pillWidgetLayout === "distributed"

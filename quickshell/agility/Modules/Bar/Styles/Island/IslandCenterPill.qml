@@ -10,13 +10,15 @@ IslandBackground {
     required property QtObject islandComponents
     required property Item islandContainer
     required property var notificationService
+    enableBackground: !SettingsService.islandNotchMode
     property real openProgress: 0
     readonly property bool isTarget: islandBar.activeIslandTarget === "center" && (islandBar.isOpen || islandBar.isRemoving)
     readonly property bool hasActiveNotifications: notifLayer.hasActiveNotifications
     readonly property bool isRemovingNotif: notifLayer.isRemovingNotif
     property real notifProgress: (hasActiveNotifications && !isRemovingNotif) ? 1 : 0
     readonly property bool isHovered: centerHover.hovered && !islandBar.isOpen && openProgress === 0 && !hasActiveNotifications
-    readonly property bool isTranslated: isHovered || isTarget || openProgress > 0 || (hasActiveNotifications && notifProgress > 0)
+    readonly property bool isTranslated: !SettingsService.islandNotchMode && (isHovered || isTarget || openProgress > 0 || (hasActiveNotifications && notifProgress > 0))
+    readonly property real otherOpenProgress: SettingsService.islandNotchMode ? Math.max((islandBar.activeIslandTarget === "left" && (islandBar.isOpen || islandBar.isRemoving)) ? 1 : 0, (islandBar.activeIslandTarget === "right" && (islandBar.isOpen || islandBar.isRemoving)) ? 1 : 0) : 0
     readonly property real notifW: notifLayer.notifW
     readonly property real notifH: notifLayer.notifH
     readonly property real notifR: Constants.sizeXl
@@ -63,7 +65,7 @@ IslandBackground {
         id: clockContent
 
         anchors.centerIn: parent
-        opacity: Math.min(1, Math.max(0, 1 - Math.max(root.openProgress, root.notifProgress) / 0.15))
+        opacity: Math.min(1, Math.max(0, 1 - Math.max(Math.max(root.openProgress, root.notifProgress), root.otherOpenProgress) / 0.15))
         visible: opacity > 0.001
         clickable: !islandBar.isOpen && !root.hasActiveNotifications
     }

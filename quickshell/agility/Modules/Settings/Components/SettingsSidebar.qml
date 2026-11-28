@@ -307,6 +307,7 @@ Rectangle {
                         anchors.fill: parent
                         badgeColor: "#007AFF"
                         iconName: "sf-paintpalette"
+                        sectionKey: "appearance"
                         labelText: "Appearance"
                         isActive: sidebarRoot.activeTab === 0
                         onRowClicked: sidebarRoot.tabClicked(0)
@@ -326,6 +327,7 @@ Rectangle {
                         anchors.fill: parent
                         badgeColor: "#00C7BE"
                         iconName: "sf-photo"
+                        sectionKey: "wallpaper"
                         labelText: "Wallpaper"
                         isActive: sidebarRoot.activeTab === 8
                         onRowClicked: sidebarRoot.tabClicked(8)
@@ -357,6 +359,7 @@ Rectangle {
                         anchors.fill: parent
                         badgeColor: "#48484A"
                         iconName: "sf-dock-rectangle"
+                        sectionKey: "desktop-bar"
                         labelText: "Desktop Bar"
                         hasChevron: true
                         isExpanded: sidebarRoot.isDesktopBarExpanded
@@ -399,6 +402,7 @@ Rectangle {
                             anchors.fill: parent
                             badgeColor: "#30B0C7"
                             iconName: "sf-slider-horizontal-3"
+                            sectionKey: "bar-applets"
                             labelText: "Bar Applets"
                             isActive: sidebarRoot.activeTab === 9
                             onRowClicked: sidebarRoot.tabClicked(9)
@@ -419,6 +423,7 @@ Rectangle {
                         anchors.fill: parent
                         badgeColor: "#FF9500"
                         iconName: "sf-square-grid-2x2"
+                        sectionKey: "widgets"
                         labelText: "Widgets"
                         isActive: sidebarRoot.activeTab === 10
                         onRowClicked: sidebarRoot.tabClicked(10)
@@ -438,6 +443,7 @@ Rectangle {
                         anchors.fill: parent
                         badgeColor: "#AF52DE"
                         iconName: "sf-sparkles"
+                        sectionKey: "visual-effects"
                         labelText: "Visual Effects"
                         isActive: sidebarRoot.activeTab === 2
                         onRowClicked: sidebarRoot.tabClicked(2)
@@ -457,6 +463,7 @@ Rectangle {
                         anchors.fill: parent
                         badgeColor: "#0A84FF"
                         iconName: "sf-display"
+                        sectionKey: "displays-windows"
                         labelText: "Displays & Windows"
                         isActive: sidebarRoot.activeTab === 3
                         onRowClicked: sidebarRoot.tabClicked(3)
@@ -488,6 +495,7 @@ Rectangle {
                         anchors.fill: parent
                         badgeColor: "#5E5CE6"
                         iconName: "sf-computermouse"
+                        sectionKey: "mouse-trackpad"
                         labelText: "Mouse & Trackpad"
                         isActive: sidebarRoot.activeTab === 5
                         onRowClicked: sidebarRoot.tabClicked(5)
@@ -507,6 +515,7 @@ Rectangle {
                         anchors.fill: parent
                         badgeColor: "#FF2D55"
                         iconName: "sf-keyboard"
+                        sectionKey: "keyboard-clipboard"
                         labelText: "Keyboard & Clipboard"
                         isActive: sidebarRoot.activeTab === 6
                         onRowClicked: sidebarRoot.tabClicked(6)
@@ -538,6 +547,7 @@ Rectangle {
                         anchors.fill: parent
                         badgeColor: "#34C759"
                         iconName: "sf-app-badge"
+                        sectionKey: "apps-integrations"
                         labelText: "Apps & Integrations"
                         isActive: sidebarRoot.activeTab === 4
                         onRowClicked: sidebarRoot.tabClicked(4)
@@ -557,6 +567,7 @@ Rectangle {
                         anchors.fill: parent
                         badgeColor: "#8E8E93"
                         iconName: "sf-gearshape"
+                        sectionKey: "general-about"
                         labelText: "General & About"
                         isActive: sidebarRoot.activeTab === 7
                         onRowClicked: sidebarRoot.tabClicked(7)

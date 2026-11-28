@@ -9,13 +9,14 @@ Item {
     id: root
 
     property bool enableShadow: true
+    property bool enableBackground: true
     property real radius: height / 2
     default property alias content: contentSlot.data
 
     ThemedShadow {
         anchors.fill: shape
         radius: shape.radius
-        active: root.enableShadow && !DisplayProfileService.gameModeActive && (SystemInfoService.powerProfile !== "power-saver")
+        active: root.enableBackground && root.enableShadow && !DisplayProfileService.gameModeActive && (SystemInfoService.powerProfile !== "power-saver")
         visible: active && HyprlandService.hyprShadow && opacity > 0.001
     }
 
@@ -24,6 +25,7 @@ Item {
 
         anchors.fill: parent
         radius: root.radius
+        visible: root.enableBackground
         color: {
             if (SettingsService.barGlassMode === "solid")
                 return (SettingsService.barSolidTone === "white") ? Theme.solidWhiteBarBg : Qt.rgba(0.04, 0.04, 0.05, 1.0);

@@ -28,10 +28,6 @@ AppContainer {
             }
         }
 
-        Divider {
-            visible: SettingsService.appletActiveWindow
-        }
-
         SettingSegmented {
             visible: SettingsService.appletActiveWindow
             label: "Primary Click Action"
@@ -68,10 +64,6 @@ AppContainer {
             }
         }
 
-        Divider {
-            visible: SettingsService.appletDynamicMedia
-        }
-
         SettingToggle {
             visible: SettingsService.appletDynamicMedia
             label: "Live Cava Audio Visualizer"
@@ -103,10 +95,6 @@ AppContainer {
             Binding on checked {
                 value: SettingsService.appletWeather
             }
-        }
-
-        Divider {
-            visible: SettingsService.appletWeather
         }
 
         SettingSegmented {
@@ -145,10 +133,6 @@ AppContainer {
             }
         }
 
-        Divider {
-            visible: SettingsService.appletBattery
-        }
-
         SettingToggle {
             visible: SettingsService.appletBattery
             label: "Show Discharge / Charge Time"
@@ -180,9 +164,6 @@ AppContainer {
             Binding on checked {
                 value: SettingsService.appletNetwork
             }
-        }
-
-        Divider {
         }
 
         SettingToggle {
@@ -226,10 +207,6 @@ AppContainer {
             }
         }
 
-        Divider {
-            visible: SettingsService.barGlassMode === "solid"
-        }
-
         SettingSegmented {
             visible: SettingsService.barGlassMode === "solid"
             label: "Solid Tone"
@@ -245,10 +222,6 @@ AppContainer {
             onActivated: (value) => {
                 SettingsService.barSolidTone = value;
             }
-        }
-
-        Divider {
-            visible: SettingsService.barGlassMode !== "solid"
         }
 
         ThemedSlider {

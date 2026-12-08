@@ -181,6 +181,24 @@ AppContainer {
             }
         }
 
+        SettingToggle {
+            id: liquidGlassToggle
+
+            label: "Liquid Glass"
+            description: "macOS Tahoe-inspired translucent glass theme with specular highlights"
+            checked: SettingsService.liquidGlassEnabled
+            onToggled: (val) => {
+                SettingsService.toggleLiquidGlass(val);
+            }
+
+            Connections {
+                target: SettingsService
+                function onLiquidGlassEnabledChanged() {
+                    liquidGlassToggle.checked = SettingsService.liquidGlassEnabled;
+                }
+            }
+        }
+
     }
 
     AppGroup {

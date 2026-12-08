@@ -20,18 +20,39 @@ Rectangle {
     Layout.preferredHeight: implicitHeight
     Layout.preferredWidth: implicitWidth
     Layout.alignment: Qt.AlignVCenter
-    color: isActive ? (Theme.isLightBar ? Theme.barBgTertiary : Theme.bgAccent) : (isHovered ? Theme.barBgSecondary : "transparent")
+    color: Theme.isLiquidGlass
+        ? (root.isHovered && !root.isActive ? (Theme.isLightBar ? Qt.rgba(0, 0, 0, 0.06) : Qt.rgba(1, 1, 1, 0.09)) : "transparent")
+        : (isActive ? (Theme.isLightBar ? Theme.barBgTertiary : Theme.bgAccent) : (isHovered ? Theme.barBgSecondary : "transparent"))
     radius: DisplayProfileService.gameModeActive ? 0 : height / 2
     visible: true
     scale: DisplayProfileService.gameModeActive ? 1 : (isPressed ? 0.92 : (isHovered ? 1.05 : 1))
+
+    // Authentic Liquid Glass Active Capsule
+    BorderImage {
+        id: liquidActiveBorderImg
+        anchors.fill: parent
+        anchors.margins: -1
+        source: Theme.isDark
+            ? Qt.resolvedUrl("../../../assets/mac-tab-active-dark.png")
+            : Qt.resolvedUrl("../../../assets/mac-tab-active-light.png")
+        border { left: 18; top: 14; right: 18; bottom: 14 }
+        horizontalTileMode: BorderImage.Stretch
+        verticalTileMode: BorderImage.Stretch
+        opacity: (Theme.isLiquidGlass && (root.isActive || root.isPressed)) ? 1.0 : 0.0
+        visible: opacity > 0.01
+
+        Behavior on opacity {
+            NumberAnimation { duration: 130; easing.type: Easing.OutCubic }
+        }
+    }
 
     SvgIcon {
         id: tuneIcon
 
         anchors.centerIn: parent
-        icon: "tune"
-        iconColor: root.isActive ? (Theme.isLightBar ? Theme.barFg : Theme.accent) : Theme.barFg
-        iconSize: Constants.sizeLg
+        icon: Theme.isLiquidGlass ? "mac-control-center" : "tune"
+        iconColor: root.isActive ? (Theme.isLightBar ? Theme.barFg : (Theme.isLiquidGlass ? "#FFFFFF" : Theme.accent)) : Theme.barFg
+        iconSize: Theme.isLiquidGlass ? Constants.sizeLg + 2 : Constants.sizeLg
         flat: true
 
         Behavior on iconColor {

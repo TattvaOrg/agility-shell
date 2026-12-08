@@ -96,17 +96,8 @@ Item {
     height: Math.round(currentNotchHeight)
     z: 0
 
-    property color notchColor: {
-        if (SettingsService.barGlassMode === "solid")
-            return (SettingsService.barSolidTone === "white") ? Theme.solidWhiteBarBg : Qt.rgba(0.04, 0.04, 0.05, 1.0);
-        return Theme.bg;
-    }
-
-    property color borderColor: {
-        if (SettingsService.barGlassMode === "solid")
-            return (SettingsService.barSolidTone === "white") ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.08);
-        return Qt.rgba(1, 1, 1, Theme.isDark ? 0.08 : 0.15);
-    }
+    property color notchColor: Theme.barResolvedBg
+    property color borderColor: Theme.barResolvedBorder
 
     function getNotchPath(totalW, totalH, nw, nh, br, e) {
         if (totalW <= 0 || totalH <= 0 || nw <= 0 || nh <= 0)
@@ -140,6 +131,13 @@ Item {
         return p;
     }
 
+    LinearGradient {
+        id: notchGradientDef
+        x1: 0; y1: 0; x2: 0; y2: Math.max(1, root.height)
+        GradientStop { position: 0.0; color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, Theme.barBgAlpha * 0.95) }
+        GradientStop { position: 1.0; color: Qt.rgba(Theme.bgSecondary.r, Theme.bgSecondary.g, Theme.bgSecondary.b, Theme.barBgAlpha * 0.7) }
+    }
+
     Shape {
         id: shapeItem
 
@@ -152,10 +150,26 @@ Item {
         ShapePath {
             strokeWidth: 1
             strokeColor: root.borderColor
-            fillColor: root.notchColor
+            fillColor: SettingsService.barGlassMode === "gradient" ? "transparent" : root.notchColor
+            fillGradient: SettingsService.barGlassMode === "gradient" ? notchGradientDef : null
 
             PathSvg {
                 path: root.getNotchPath(root.width, root.height, root.currentNotchWidth, root.currentNotchHeight, root.currentNotchRadius, root.earSize)
+            }
+        }
+
+        // Specular highlight along the notch ears in Liquid Glass mode
+        ShapePath {
+            strokeWidth: Theme.isLiquidGlass ? 1.5 : 0
+            strokeColor: Theme.isLiquidGlass ? Theme.liquidGlassEffectiveGloss : "transparent"
+            fillColor: "transparent"
+            capStyle: ShapePath.RoundCap
+
+            PathSvg {
+                path: Theme.isLiquidGlass ? (
+                    `M 0 1 C ${root.earSize * 0.45} 1, ${root.earSize} ${root.earSize * 0.55 + 1}, ${root.earSize} ${root.earSize + 1} ` +
+                    `M ${root.width - root.earSize} ${root.earSize + 1} C ${root.width - root.earSize} ${root.earSize * 0.55 + 1}, ${root.width - root.earSize * 0.45} 1, ${root.width} 1`
+                ) : ""
             }
         }
 

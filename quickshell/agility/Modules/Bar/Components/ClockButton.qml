@@ -7,11 +7,37 @@ import qs.Core.Services
 Rectangle {
     id: root
 
-    color: "transparent"
-    implicitWidth: mainLayout.implicitWidth
-    implicitHeight: mainLayout.implicitHeight
+    readonly property bool isActive: AppState.isWidgetOpen("clock")
+    readonly property bool isHovered: clockMouseArea.containsMouse
+    readonly property bool isPressed: clockMouseArea.pressed
+
+    radius: height / 2
+    color: Theme.isLiquidGlass && isHovered && !isActive
+        ? (Theme.isLightBar ? Qt.rgba(0, 0, 0, 0.06) : Qt.rgba(1, 1, 1, 0.09))
+        : "transparent"
+
+    implicitWidth: mainLayout.implicitWidth + (Theme.isLiquidGlass ? 16 : 0)
+    implicitHeight: Math.max(SettingsService.barWidgetHeight, mainLayout.implicitHeight + 4)
     width: implicitWidth
     height: implicitHeight
+
+    BorderImage {
+        id: liquidActiveBorderImg
+        anchors.fill: parent
+        anchors.margins: -2
+        source: Theme.isDark
+            ? Qt.resolvedUrl("../../../assets/mac-tab-active-dark.png")
+            : Qt.resolvedUrl("../../../assets/mac-tab-active-light.png")
+        border { left: 18; top: 14; right: 18; bottom: 14 }
+        horizontalTileMode: BorderImage.Stretch
+        verticalTileMode: BorderImage.Stretch
+        opacity: (Theme.isLiquidGlass && (root.isActive || root.isPressed)) ? 1.0 : 0.0
+        visible: opacity > 0.01
+
+        Behavior on opacity {
+            NumberAnimation { duration: 130; easing.type: Easing.OutCubic }
+        }
+    }
 
     RowLayout {
         id: mainLayout

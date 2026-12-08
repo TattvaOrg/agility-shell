@@ -9,24 +9,68 @@ Item {
 
     property bool checked: false
     property bool enabled: true
-    property color activeColor: "#34C759" // macOS system green switch
+    property color activeColor: Theme.isLiquidGlass ? "#1694F3" : "#007AFF" // Apple System Blue
 
     signal toggled(bool checked)
 
-    implicitWidth: 42
-    implicitHeight: 22
+    implicitWidth: 46
+    implicitHeight: 26
 
     opacity: root.enabled ? 1.0 : 0.45
 
+    // ─── LIQUID GLASS MODE (Authentic Apple Liquid Glass Button Asset) ───
+    Item {
+        id: liquidGlassContainer
+        anchors.centerIn: parent
+        width: 49
+        height: 38
+        visible: Theme.isLiquidGlass
+        scale: mouseArea.pressed ? 0.96 : 1.0
+
+        Behavior on scale {
+            NumberAnimation { duration: 120; easing.type: Easing.OutQuad }
+        }
+
+        Image {
+            id: liquidOffImg
+            anchors.fill: parent
+            source: Theme.isDark
+                ? Qt.resolvedUrl("../../assets/toggle-liquid-off.png")
+                : Qt.resolvedUrl("../../assets/toggle-liquid-off-light.png")
+            fillMode: Image.PreserveAspectFit
+            opacity: root.checked ? 0.0 : 1.0
+            Behavior on opacity {
+                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+            }
+        }
+
+        Image {
+            id: liquidOnImg
+            anchors.fill: parent
+            source: Theme.isDark
+                ? Qt.resolvedUrl("../../assets/toggle-liquid-on.png")
+                : Qt.resolvedUrl("../../assets/toggle-liquid-on-light.png")
+            fillMode: Image.PreserveAspectFit
+            opacity: root.checked ? 1.0 : 0.0
+            Behavior on opacity {
+                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+            }
+        }
+    }
+
+    // ─── STANDARD MODE (Classic macOS Toggle: Blue When ON, Neutral When OFF) ───
     Rectangle {
         id: track
-        anchors.fill: parent
+        anchors.centerIn: parent
+        width: 42
+        height: 22
         radius: 11
+        visible: !Theme.isLiquidGlass
 
-        // Apple System Green (#34C759) or activeColor when ON, subtle dark/light neutral when OFF
+        // Apple System Blue (#007AFF) when ON (changed from green), subtle neutral when OFF
         color: root.checked ? root.activeColor : (Theme.isDark ? "#39393D" : "#E9E9EB")
         border.width: 1
-        border.color: root.checked ? "#30B34F" : (Theme.isDark ? "#48484A" : "#D1D1D6")
+        border.color: root.checked ? "#0071E3" : (Theme.isDark ? "#48484A" : "#D1D1D6")
 
         Behavior on color {
             ColorAnimation { duration: 160 }
@@ -51,7 +95,7 @@ Item {
             }
         }
 
-        // Pure white macOS capsule knob (24 x 18 with 9px radius, resting at x: 2 or x: 16)
+        // Pure white macOS capsule knob
         Rectangle {
             id: knob
             x: root.checked ? (track.width - width - 2) : 2

@@ -51,15 +51,8 @@ Item {
         readonly property bool isFullWidth: SettingsService.pillBarWidthPercent >= 100
         readonly property bool isAttached: SettingsService.pillAttachedBar
 
-        readonly property real bgAlpha: (SettingsService.barGlassMode === "solid") ? 1.0 : (SettingsService.barGlassOpacity / 100)
-        readonly property color baseBgColor: {
-            if (SettingsService.barGlassMode === "solid") {
-                return (SettingsService.barSolidTone === "white") ? Theme.solidWhiteBarBg : Qt.rgba(0.04, 0.04, 0.05, 1.0);
-            }
-            if (SettingsService.barGlassMode === "adaptive")
-                return Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, bgAlpha * 0.65);
-            return Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, bgAlpha);
-        }
+        readonly property real bgAlpha: Theme.barBgAlpha
+        readonly property color baseBgColor: Theme.barResolvedBg
 
         anchors.fill: isAttached ? parent : undefined
         anchors.horizontalCenter: isAttached ? undefined : parent.horizontalCenter
@@ -73,7 +66,7 @@ Item {
         bottomRightRadius: isAttached ? 0 : (isFullWidth ? Constants.sizeSm : height / 2)
         radius: isAttached ? 0 : (isFullWidth ? Constants.sizeSm : height / 2)
         color: baseBgColor
-        border.color: (SettingsService.barGlassMode === "solid" && SettingsService.barSolidTone === "white") ? Theme.barBorder : (SettingsService.barGlassMode === "adaptive" ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.4) : Theme.barBorder)
+        border.color: Theme.barResolvedBorder
         border.width: isAttached ? 0 : 1
 
         gradient: SettingsService.barGlassMode === "gradient" ? gradientDef : null
@@ -82,6 +75,24 @@ Item {
             id: gradientDef
             GradientStop { position: 0.0; color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, ((pillContainer.bgAlpha !== undefined) ? pillContainer.bgAlpha : 1.0) * 0.95) }
             GradientStop { position: 1.0; color: Qt.rgba(Theme.bgSecondary.r, Theme.bgSecondary.g, Theme.bgSecondary.b, ((pillContainer.bgAlpha !== undefined) ? pillContainer.bgAlpha : 1.0) * 0.7) }
+        }
+
+        // Top glossy specular highlight in Liquid Glass mode
+        Rectangle {
+            id: pillGlassGloss
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.margins: pillContainer.isAttached ? 0 : 1
+            height: Math.max(1.5, Math.min(12, pillContainer.height * 0.35))
+            radius: Math.max(0, pillContainer.radius - 1)
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Theme.liquidGlassEffectiveGloss }
+                GradientStop { position: 0.4; color: Qt.rgba(Theme.liquidGlassEffectiveGloss.r, Theme.liquidGlassEffectiveGloss.g, Theme.liquidGlassEffectiveGloss.b, Theme.liquidGlassEffectiveGloss.a * 0.35) }
+                GradientStop { position: 1.0; color: "transparent" }
+            }
+            visible: Theme.isLiquidGlass
+            clip: true
         }
 
         Behavior on width {

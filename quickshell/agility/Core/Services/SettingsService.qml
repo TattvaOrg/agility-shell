@@ -51,6 +51,22 @@ Item {
     property string barGlassMode: "solid"
     property string barSolidTone: "black" // "black", "white"
     property int barGlassOpacity: 85
+    property bool liquidGlassEnabled: false
+    property string previousBarGlassMode: "solid"
+
+    function toggleLiquidGlass(enabled) {
+        if (liquidGlassEnabled === enabled)
+            return;
+        liquidGlassEnabled = enabled;
+        if (enabled) {
+            if (barGlassMode !== "liquid_glass")
+                previousBarGlassMode = barGlassMode;
+            barGlassMode = "liquid_glass";
+        } else {
+            barGlassMode = (previousBarGlassMode && previousBarGlassMode !== "liquid_glass") ? previousBarGlassMode : "solid";
+        }
+        if (settingsLoaded) saveSettings();
+    }
     property bool appletActiveWindow: true
     property string appletActiveWindowAction: "maximize"
     property bool appletDynamicMedia: true
@@ -304,7 +320,19 @@ Item {
 
     }
     onBarOpenOnHoverChanged: { if (settingsLoaded) saveSettings(); }
-    onBarGlassModeChanged: { if (settingsLoaded) saveSettings(); }
+    onBarGlassModeChanged: {
+        if (barGlassMode === "liquid_glass") {
+            if (!liquidGlassEnabled)
+                liquidGlassEnabled = true;
+        } else {
+            if (liquidGlassEnabled)
+                liquidGlassEnabled = false;
+            previousBarGlassMode = barGlassMode;
+        }
+        if (settingsLoaded) saveSettings();
+    }
+    onLiquidGlassEnabledChanged: { if (settingsLoaded) saveSettings(); }
+    onPreviousBarGlassModeChanged: { if (settingsLoaded) saveSettings(); }
     onBarSolidToneChanged: { if (settingsLoaded) saveSettings(); }
     onBarGlassOpacityChanged: { if (settingsLoaded) saveSettings(); }
     onPillBarThicknessChanged: { if (settingsLoaded) saveSettings(); }
@@ -432,6 +460,8 @@ Item {
                 "barGlassMode": settingsService.barGlassMode,
                 "barSolidTone": settingsService.barSolidTone,
                 "barGlassOpacity": settingsService.barGlassOpacity,
+                "liquidGlassEnabled": settingsService.liquidGlassEnabled,
+                "previousBarGlassMode": settingsService.previousBarGlassMode,
                 "appletActiveWindow": settingsService.appletActiveWindow,
                 "appletActiveWindowAction": settingsService.appletActiveWindowAction,
                 "appletDynamicMedia": settingsService.appletDynamicMedia,
@@ -702,6 +732,10 @@ Item {
                             settingsService.barSolidTone = prefs.barSolidTone;
                         if (prefs.barGlassOpacity !== undefined)
                             settingsService.barGlassOpacity = prefs.barGlassOpacity;
+                        if (prefs.liquidGlassEnabled !== undefined)
+                            settingsService.liquidGlassEnabled = Boolean(prefs.liquidGlassEnabled);
+                        if (prefs.previousBarGlassMode !== undefined)
+                            settingsService.previousBarGlassMode = prefs.previousBarGlassMode;
                         if (prefs.appletActiveWindow !== undefined)
                             settingsService.appletActiveWindow = prefs.appletActiveWindow;
                         if (prefs.appletActiveWindowAction !== undefined)

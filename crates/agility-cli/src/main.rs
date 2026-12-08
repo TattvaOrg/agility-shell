@@ -1076,7 +1076,9 @@ fn run_lifecycle_script(
                 .arg(candidate)
                 .args(args)
                 .status()
-                .with_context(|| format!("Failed to execute {action_label} script ({candidate})"))?;
+                .with_context(|| {
+                    format!("Failed to execute {action_label} script ({candidate})")
+                })?;
             if !status.success() {
                 bail!("{action_label} exited with status: {status}");
             }
@@ -1088,12 +1090,10 @@ fn run_lifecycle_script(
     let mut cmd = Command::new("bash");
     cmd.args(["-c", &remote_cmd, "bash"]).args(args);
     match cmd.status() {
-        Ok(status) if status.success() => return Ok(()),
-        Ok(status) => {
+        Ok(status) if status.success() => Ok(()),
+        remote_result => {
             if let Some(sys_path) = system_fallback.filter(|p| Path::new(p).exists()) {
-                eprintln!(
-                    "Remote {action_label} script failed ({status}); falling back to {sys_path}..."
-                );
+                eprintln!("Remote {action_label} script failed; falling back to {sys_path}...");
                 let fb = Command::new("bash")
                     .arg(sys_path)
                     .args(args)
@@ -1104,21 +1104,12 @@ fn run_lifecycle_script(
                 }
                 return Ok(());
             }
-            bail!("{action_label} exited with status: {status}");
-        }
-        Err(err) => {
-            if let Some(sys_path) = system_fallback.filter(|p| Path::new(p).exists()) {
-                let fb = Command::new("bash")
-                    .arg(sys_path)
-                    .args(args)
-                    .status()
-                    .with_context(|| format!("Failed to execute fallback {sys_path}"))?;
-                if !fb.success() {
-                    bail!("{action_label} exited with status: {fb}");
+            match remote_result {
+                Ok(status) => bail!("{action_label} exited with status: {status}"),
+                Err(err) => {
+                    Err(err).with_context(|| format!("Failed to execute {action_label} script"))
                 }
-                return Ok(());
             }
-            return Err(err).with_context(|| format!("Failed to execute {action_label} script"));
         }
     }
 }

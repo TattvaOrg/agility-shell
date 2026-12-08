@@ -83,7 +83,7 @@ if [[ -n "${INVOCATION_ID:-}" || "$FOREGROUND" == true ]]; then
 fi
 
 # Prefer systemd user unit when available outside systemd
-if systemctl --user list-unit-files agility-shell.service &>/dev/null; then
+if command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment &>/dev/null 2>&1 && systemctl --user list-unit-files agility-shell.service &>/dev/null; then
     echo "[agility-shell] Starting Agility Shell via systemd user unit..."
     systemctl --user reset-failed agility-shell.service 2>/dev/null || true
     if systemctl --user start agility-shell.service 2>/dev/null; then

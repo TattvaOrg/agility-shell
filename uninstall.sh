@@ -6,14 +6,19 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || echo "")"
+SCRIPT_SRC="${BASH_SOURCE[0]:-}"
+SCRIPT_DIR=""
+if [[ -n "$SCRIPT_SRC" && "$SCRIPT_SRC" != "bash" && "$SCRIPT_SRC" != "sh" && "$SCRIPT_SRC" != "/dev/stdin" && -f "$SCRIPT_SRC" ]]; then
+    SCRIPT_DIR="$(cd "$(dirname "$SCRIPT_SRC")" 2>/dev/null && pwd || echo "")"
+fi
+XDG_CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 
 if [[ -n "$SCRIPT_DIR" && -f "$SCRIPT_DIR/scripts/uninstall.sh" ]]; then
     exec "$SCRIPT_DIR/scripts/uninstall.sh" "$@"
 elif [[ -f "/usr/share/agility-shell/scripts/uninstall.sh" ]]; then
     exec "/usr/share/agility-shell/scripts/uninstall.sh" "$@"
-elif [[ -f "$HOME/.config/agility-shell/scripts/uninstall.sh" ]]; then
-    exec "$HOME/.config/agility-shell/scripts/uninstall.sh" "$@"
+elif [[ -f "$XDG_CFG/agility-shell/scripts/uninstall.sh" ]]; then
+    exec "$XDG_CFG/agility-shell/scripts/uninstall.sh" "$@"
 fi
 
 # Fallback when running piped via curl/stdin:

@@ -17,11 +17,13 @@
 ## Installation & Quick Start
 
 ### 1. Check & Install Dependencies (Step-by-Step Doctor)
-To test and install every missing dependency one-by-one with interactive prompts:
+To check dependencies (read-only via `checkupdates`/`pacman`) and install/update only the specific Agility Shell packages you approve without forcing a full system upgrade:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/TattvaOrg/agility-shell/main/install.sh | bash -s -- --deps
 ```
+
+> **Smart Dependency Handling**: The installer and updater only install **missing** packages by default (avoiding slow full-system upgrades). If a targeted dependency update hits a shared-library conflict (such as an `openssl`/`libcrypto` version mismatch), the script explains why, tells you to run `sudo pacman -Syu` and re-run, and still lets you continue updating Agility Shell if no required packages are missing.
 
 ### 2. Install Agility Shell (System-Wide)
 Once dependencies are satisfied, install Agility Shell into the distributed system directories (`/usr/bin` and `/usr/share`):
@@ -30,24 +32,34 @@ Once dependencies are satisfied, install Agility Shell into the distributed syst
 curl -fsSL https://raw.githubusercontent.com/TattvaOrg/agility-shell/main/install.sh | bash
 ```
 
-> **Fast Prebuilt Install (Default)**: Selecting **Latest Release** (Option 1) directly downloads and installs the official prebuilt binary tarball from GitHub Releases—no local Rust/cargo compilation required. If you prefer compiling from source, select **Compile by yourself** (Option 2) or pass `--from-source`.
+> **Fast Prebuilt Install (Default)**: Selecting **Latest Release** (Option 1) directly downloads, SHA256-verifies, and installs the official prebuilt binary tarball (`x86_64` or `aarch64`) from GitHub Releases—no local Rust/cargo compilation required. If you prefer compiling from source, select **Compile by yourself** (Option 2) or pass `--from-source`.
 
 >[!NOTE]
->The installer automatically scans `~/.config/agility-shell` for any old monolithic shell installations, removes old source files and venvs, and safely migrates your custom configs, themes, wallpapers, and styles to the new clean config directory.
+>The installer automatically scans `$XDG_CONFIG_HOME/agility-shell` (`~/.config/agility-shell`) for any old monolithic shell installations, removes old source files and venvs, and safely migrates your custom configs, themes, wallpapers, and styles (`custom_style/`) to the clean config directory.
 
 ### 3. Update Agility Shell (One-Liner Delta Update)
-To update Agility Shell without re-cloning the entire repository:
+To update Agility Shell without re-cloning the entire repository or upgrading your whole system:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/TattvaOrg/agility-shell/main/update.sh | bash
 ```
 
-> **Channel Selection**: The updater interactively asks whether to update to the **Latest Release** (stable tag) or the bleeding-edge **`main` branch**. It reuses the persistent local repository cache (`~/.cache/agility-shell/repo`), downloads only new commits/deltas instead of full re-clones, compiles updated snippets, and preserves all user configurations (`config.json`, `suits.json`, `style/`, `wallpapers/`).
+> **Channel Selection**: The updater asks whether to update to the **Latest Release** (stable tag with prebuilt binaries) or the **`main` branch** (latest development, compiled from source so Rust binaries match QML updates). It updates the shell first, skips upgrading already-installed packages (installing only missing dependencies unless `--deps` is passed), always refreshes binaries rather than reusing stale build caches, and preserves all user configurations (`config.json`, `suits.json`, `custom_style/`, `wallpapers/`).
 >
-> **Direct Channel Flags**:
+> **Direct Flags & Local Checkout Usage**:
 > - Update to Latest Release: `curl -fsSL https://raw.githubusercontent.com/TattvaOrg/agility-shell/main/update.sh | bash -s -- --release`
-> - Update to Bleeding-Edge Main: `curl -fsSL https://raw.githubusercontent.com/TattvaOrg/agility-shell/main/update.sh | bash -s -- --main`
-> - Or directly from terminal: `agl update`
+> - Update to Latest `main` (from source): `curl -fsSL https://raw.githubusercontent.com/TattvaOrg/agility-shell/main/update.sh | bash -s -- --main`
+> - Install/update from your current local git checkout without resetting local commits: `./scripts/update.sh --local`
+> - Also check & try updating outdated runtime dependencies: `./scripts/update.sh --deps`
+> - Skip checking missing dependencies altogether: `./scripts/update.sh --skip-deps`
+> - Or directly from any terminal: `agl update` (forwards options such as `agl update --main`)
+
+### Device & Hardware Compatibility
+Agility Shell's install and lifecycle scripts are designed to work across Arch-based devices and hardware setups:
+- **Arch Derivatives**: Supports Arch Linux, CachyOS, EndeavourOS, Garuda, and other `pacman`-based distributions on `x86_64` and `aarch64`, with automatic `sudo` / `doas` and `yay` / `paru` detection.
+- **Compositors**: Auto-detects Niri, Hyprland, and Sway (defaults to Niri only when no supported compositor is installed, and never creates Niri configs on Hyprland-only systems).
+- **Desktops & Laptops**: Battery charge-limit `sudoers` rules are configured only when a battery sysfs node is present and validated with `visudo` first.
+- **Init & XDG Paths**: Respects `XDG_CONFIG_HOME`, `XDG_STATE_HOME`, `XDG_CACHE_HOME`, and `XDG_DATA_HOME`, and falls back cleanly to standalone `agility-shell` / `agl start` when a systemd user session is unavailable.
 
 ### 4. Uninstall Agility Shell (One-Liner Complete Removal)
 To completely remove Agility Shell from your system in one command:
@@ -124,8 +136,9 @@ All lifecycle scripts are organized inside the `scripts/` directory, with root w
 
 | Script | Location | Purpose |
 | :--- | :--- | :--- |
+| `common.sh` | `scripts/common.sh` | Shared Arch-safe dependency audit, privilege/arch detection, and prebuilt fetcher |
 | `install.sh` | `scripts/install.sh` | Full system dependency check, Rust build, and system installation |
-| `update.sh` | `scripts/update.sh` | In-place updater preserving user configs and wallpapers |
+| `update.sh` | `scripts/update.sh` | In-place updater preserving local checkouts, user configs, and wallpapers |
 | `uninstall.sh` | `scripts/uninstall.sh` | Process termination, CLI cleanup, and configurable config removal |
 | `start.sh` | `scripts/start.sh` | Launches Agility Shell via `agl start` or direct binary |
 | `restart.sh` | `scripts/restart.sh` | Cleanly kills existing instances and relaunches in < 15ms |
@@ -193,14 +206,16 @@ hyprland.exec_once({ "systemctl --user is-active --quiet agility-shell.service |
 
 ---
 
-## Controlling Applets (IPC Syntax)
+## Controlling Applets (CLI & IPC Syntax)
 
-agility shell delegates keyboard shortcut assignments to your host window manager. You can toggle applets smoothly via an Inter-Process Communication (IPC) layer using `fabric-cli`:
+Agility Shell delegates keyboard shortcut assignments to your host window manager. You can toggle applets and surfaces directly via `agl`:
 
-```ini
-# Example: Niri keybindings to toggle widgets
-Mod+Space { spawn "fabric-cli" "exec" "agility-shell" "bar_manager.toggle('Launcher')"; }
-Mod+N     { spawn "fabric-cli" "exec" "agility-shell" "bar_manager.toggle('Notifications')"; }
+```kdl
+// Example: Niri keybindings to toggle widgets
+Mod+Space { spawn "agl" "toggle" "launcher"; }
+Mod+N     { spawn "agl" "toggle" "notifications"; }
+Mod+C     { spawn "agl" "toggle" "cc"; }
+Mod+S     { spawn "agl" "toggle" "settings"; }
 ```
 
 ```mermaid

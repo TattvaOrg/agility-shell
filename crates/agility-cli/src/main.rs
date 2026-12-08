@@ -90,8 +90,12 @@ enum Commands {
     BarData,
     /// Verify system runtime and compositor dependencies
     Deps,
-    /// Perform self-update check and upgrade
-    Update,
+    /// Perform self-update check and upgrade via update.sh
+    Update {
+        /// Additional options forwarded to update.sh (e.g. --main, --release, --from-source, --local)
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<String>,
+    },
     /// Completely uninstall Agility Shell from system
     Uninstall {
         /// Completely purge user configuration and cached states
@@ -204,7 +208,7 @@ async fn main() -> Result<()> {
         Commands::Sound { action, name } => handle_sound(&action, name.as_deref()).await?,
         Commands::BarData => handle_bar_data().await?,
         Commands::Deps => handle_deps().await?,
-        Commands::Update => handle_update().await?,
+        Commands::Update { args } => handle_update(&args).await?,
         Commands::Uninstall { purge, yes } => handle_uninstall(purge, yes).await?,
         Commands::Launch { target } => handle_launch(&target).await?,
         Commands::LaunchExec { exec, terminal } => handle_launch_exec(&exec, terminal).await?,
@@ -1031,7 +1035,13 @@ async fn handle_deps() -> Result<()> {
 
     println!("Required Core Components:");
     for (bin, desc) in required {
-        let exists = is_command_available(bin);
+        let exists = if bin == "pam" {
+            Path::new("/etc/pam.d").exists()
+                || Path::new("/usr/lib/libpam.so").exists()
+                || Path::new("/usr/lib64/libpam.so").exists()
+        } else {
+            is_command_available(bin)
+        };
         if exists {
             println!("  [OK]      {bin:<14} : {desc}");
         } else {
@@ -1053,88 +1063,89 @@ async fn handle_deps() -> Result<()> {
     Ok(())
 }
 
-async fn handle_update() -> Result<()> {
-    println!("🔍 Checking for Agility Shell updates...");
-
-    let git_status = Command::new("git").args(["remote", "update"]).status();
-
-    if let Ok(s) = git_status {
-        if s.success() {
-            let rev_list = Command::new("git")
-                .args(["rev-list", "HEAD..@{u}", "--count"])
-                .output();
-            if let Ok(out) = rev_list {
-                let count = String::from_utf8_lossy(&out.stdout)
-                    .trim()
-                    .parse::<u32>()
-                    .unwrap_or(0);
-                if count > 0 {
-                    println!("🚀 {count} new update(s) available from upstream repository!");
-                    println!("Run 'git pull && make' to install the latest version.");
-                } else {
-                    println!("✓ Agility Shell is up-to-date with upstream repository.");
-                }
-                return Ok(());
+fn run_lifecycle_script(
+    local_candidates: &[&str],
+    system_fallback: Option<&str>,
+    remote_url: &str,
+    args: &[String],
+    action_label: &str,
+) -> Result<()> {
+    for candidate in local_candidates {
+        if Path::new(candidate).exists() {
+            let status = Command::new("bash")
+                .arg(candidate)
+                .args(args)
+                .status()
+                .with_context(|| {
+                    format!("Failed to execute {action_label} script ({candidate})")
+                })?;
+            if !status.success() {
+                bail!("{action_label} exited with status: {status}");
             }
+            return Ok(());
         }
     }
 
-    println!("✓ Local build is current.");
-    Ok(())
+    let remote_cmd = format!("curl -fsSL {remote_url} | bash -s -- \"$@\"");
+    let mut cmd = Command::new("bash");
+    cmd.args(["-c", &remote_cmd, "bash"]).args(args);
+    match cmd.status() {
+        Ok(status) if status.success() => Ok(()),
+        remote_result => {
+            if let Some(sys_path) = system_fallback.filter(|p| Path::new(p).exists()) {
+                eprintln!("Remote {action_label} script failed; falling back to {sys_path}...");
+                let fb = Command::new("bash")
+                    .arg(sys_path)
+                    .args(args)
+                    .status()
+                    .with_context(|| format!("Failed to execute fallback {sys_path}"))?;
+                if !fb.success() {
+                    bail!("{action_label} exited with status: {fb}");
+                }
+                return Ok(());
+            }
+            match remote_result {
+                Ok(status) => bail!("{action_label} exited with status: {status}"),
+                Err(err) => {
+                    Err(err).with_context(|| format!("Failed to execute {action_label} script"))
+                }
+            }
+        }
+    }
+}
+
+async fn handle_update(args: &[String]) -> Result<()> {
+    println!("Updating Agility Shell...");
+    run_lifecycle_script(
+        &["scripts/update.sh", "update.sh"],
+        Some("/usr/share/agility-shell/scripts/update.sh"),
+        "https://raw.githubusercontent.com/TattvaOrg/agility-shell/main/update.sh",
+        args,
+        "Update",
+    )
 }
 
 async fn handle_uninstall(purge: bool, yes: bool) -> Result<()> {
     println!("Initiating Agility Shell uninstallation...");
-
-    let script_candidates = [
-        Path::new("scripts/uninstall.sh"),
-        Path::new("/usr/share/agility-shell/scripts/uninstall.sh"),
-    ];
-
-    let mut script_path = None;
-    for candidate in &script_candidates {
-        if candidate.exists() {
-            script_path = Some(candidate.to_path_buf());
-            break;
-        }
-    }
-
-    let mut cmd = if let Some(path) = script_path {
-        let mut c = Command::new("bash");
-        c.arg(path);
-        c
-    } else {
-        let root_uninstall = Path::new("uninstall.sh");
-        if root_uninstall.exists() {
-            let mut c = Command::new("bash");
-            c.arg(root_uninstall);
-            c
-        } else {
-            let mut c = Command::new("bash");
-            c.args([
-                "-c",
-                "curl -fsSL https://raw.githubusercontent.com/TattvaOrg/agility-shell/main/scripts/uninstall.sh | bash -s -- \"$@\"",
-                "bash",
-            ]);
-            c
-        }
-    };
-
+    let mut args = Vec::new();
     if purge {
-        cmd.arg("--purge");
+        args.push("--purge".to_string());
     }
     if yes {
-        cmd.arg("-y");
+        args.push("-y".to_string());
     }
 
-    let status = cmd
-        .status()
-        .context("Failed to execute uninstaller script")?;
-    if !status.success() {
-        bail!("Uninstallation exited with status: {status}");
-    }
-
-    Ok(())
+    run_lifecycle_script(
+        &[
+            "scripts/uninstall.sh",
+            "/usr/share/agility-shell/scripts/uninstall.sh",
+            "uninstall.sh",
+        ],
+        None,
+        "https://raw.githubusercontent.com/TattvaOrg/agility-shell/main/uninstall.sh",
+        &args,
+        "Uninstallation",
+    )
 }
 
 async fn handle_sound(action: &str, name: Option<&str>) -> Result<()> {

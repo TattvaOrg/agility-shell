@@ -8,15 +8,22 @@ Item {
     id: root
 
     property bool enableShadow: false
-    property color color: Theme.bg
-    property color borderColor: "transparent"
-    property int borderWidth: 0
+    property color color: Theme.barResolvedBg
+    property color borderColor: (SettingsService.barGlassMode === "solid" && SettingsService.barSolidTone !== "white") ? "transparent" : Theme.barResolvedBorder
+    property int borderWidth: (SettingsService.barGlassMode === "solid" && SettingsService.barSolidTone !== "white") ? 0 : 1
     property real cornerRadius: Constants.size2Xl
     property int edge: Qt.BottomEdge // Qt.TopEdge, Qt.BottomEdge, Qt.RightEdge, Qt.LeftEdge
     readonly property real rx: cornerRadius
     readonly property real ry: Math.max(0.1, Math.min(cornerRadius, height / 2.1))
     readonly property real w: width
     readonly property real h: height
+
+    LinearGradient {
+        id: drawerGradientDef
+        x1: 0; y1: 0; x2: 0; y2: Math.max(1, root.height)
+        GradientStop { position: 0.0; color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, Theme.barBgAlpha * 0.95) }
+        GradientStop { position: 1.0; color: Qt.rgba(Theme.bgSecondary.r, Theme.bgSecondary.g, Theme.bgSecondary.b, Theme.barBgAlpha * 0.7) }
+    }
 
     Shape {
         anchors.fill: parent
@@ -28,7 +35,8 @@ Item {
         ShapePath {
             strokeWidth: root.borderWidth
             strokeColor: root.borderColor
-            fillColor: root.color
+            fillColor: SettingsService.barGlassMode === "gradient" ? "transparent" : root.color
+            fillGradient: SettingsService.barGlassMode === "gradient" ? drawerGradientDef : null
 
             PathSvg {
                 path: {

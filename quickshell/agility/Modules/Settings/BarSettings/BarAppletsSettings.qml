@@ -187,19 +187,22 @@ AppContainer {
 
         SettingSegmented {
             label: "Background Mode"
-            description: "Choose between Solid, Frosted Glass, Translucent Gradient, or Wallpaper-adaptive tint"
+            description: "Choose between Solid, Frosted Glass, Translucent Gradient, Wallpaper-adaptive tint, or macOS Liquid Glass"
             model: [{
                 "text": "Solid",
                 "value": "solid"
             }, {
-                "text": "Frosted Glass",
+                "text": "Frosted",
                 "value": "blur"
             }, {
                 "text": "Gradient",
                 "value": "gradient"
             }, {
-                "text": "Adaptive Tint",
+                "text": "Adaptive",
                 "value": "adaptive"
+            }, {
+                "text": "Liquid Glass",
+                "value": "liquid_glass"
             }]
             currentValue: SettingsService.barGlassMode
             onActivated: (value) => {

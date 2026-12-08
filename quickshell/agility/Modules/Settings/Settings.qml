@@ -180,11 +180,24 @@ AppWindow {
         Layout.fillHeight: true
         radius: SettingsService.settingsBorderlessMode ? 14 : 12
         clip: true
-        color: (!SettingsService.settingsCustomBackgroundEnabled)
-            ? (root.isDarkView ? "#1E1E1E" : "#F5F5F7")
-            : "#101216"
+        color: Theme.isLiquidGlass
+            ? Theme.liquidGlassEffectiveBg
+            : ((!SettingsService.settingsCustomBackgroundEnabled)
+                ? (root.isDarkView ? "#1E1E1E" : "#F5F5F7")
+                : "#101216")
         border.width: SettingsService.settingsBorderlessMode ? 0 : 1
-        border.color: root.isDarkView ? "#38383A" : "#D1D1D6"
+        border.color: Theme.isLiquidGlass ? Theme.liquidGlassEffectiveBorder : (root.isDarkView ? "#38383A" : "#D1D1D6")
+
+        // Top glossy specular highlight in Liquid Glass mode
+        Rectangle {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 1.5
+            color: Theme.liquidGlassEffectiveGloss
+            visible: Theme.isLiquidGlass
+            z: 10
+        }
 
         // Background Image Layer (Wallpaper or Custom Selected Image)
         Image {

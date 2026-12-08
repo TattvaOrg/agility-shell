@@ -43,13 +43,48 @@ QtObject {
 
     // Smart Contrast for Bar (White Solid vs Dark/Theme Solid)
     readonly property bool isBarSolidWhite: SettingsService.barGlassMode === "solid" && SettingsService.barSolidTone === "white"
-    readonly property bool isLightBar: isBarSolidWhite || !isDark
+    readonly property bool isLightBar: isBarSolidWhite || (!isLiquidGlass && !isDark) || (isLiquidGlass && !isDark)
     readonly property color solidWhiteBarBg: Qt.rgba(0.965, 0.965, 0.972, 1.0)
     readonly property color barFg: isLightBar ? Qt.rgba(0.08, 0.08, 0.10, 1.0) : fg
     readonly property color barMuted: isLightBar ? Qt.rgba(0.35, 0.35, 0.38, 1.0) : muted
     readonly property color barBorder: isLightBar ? Qt.rgba(0.80, 0.80, 0.83, 0.7) : borderSecondary
     readonly property color barBgSecondary: isLightBar ? Qt.rgba(0.0, 0.0, 0.0, 0.06) : bgSecondary
     readonly property color barBgTertiary: isLightBar ? Qt.rgba(0.0, 0.0, 0.0, 0.10) : bgTertiary
+
+    // Apple macOS Tahoe Liquid Glass Material Design
+    readonly property bool isLiquidGlass: SettingsService.liquidGlassEnabled || SettingsService.barGlassMode === "liquid_glass"
+    readonly property color liquidGlassBgDark: Qt.rgba(0.08, 0.10, 0.14, 0.72)
+    readonly property color liquidGlassBgLight: Qt.rgba(0.94, 0.95, 0.97, 0.72)
+    readonly property color liquidGlassEffectiveBg: isDark ? liquidGlassBgDark : liquidGlassBgLight
+
+    readonly property color liquidGlassBorderDark: Qt.rgba(1.0, 1.0, 1.0, 0.20)
+    readonly property color liquidGlassBorderLight: Qt.rgba(1.0, 1.0, 1.0, 0.65)
+    readonly property color liquidGlassEffectiveBorder: isDark ? liquidGlassBorderDark : liquidGlassBorderLight
+
+    readonly property color liquidGlassGlossDark: Qt.rgba(1.0, 1.0, 1.0, 0.38)
+    readonly property color liquidGlassGlossLight: Qt.rgba(1.0, 1.0, 1.0, 0.85)
+    readonly property color liquidGlassEffectiveGloss: isDark ? liquidGlassGlossDark : liquidGlassGlossLight
+
+    // Unified Bar Style Color Resolvers
+    readonly property real barBgAlpha: (SettingsService.barGlassMode === "solid") ? 1.0 : (SettingsService.barGlassOpacity / 100)
+    readonly property color barResolvedBg: {
+        if (SettingsService.barGlassMode === "solid")
+            return isBarSolidWhite ? solidWhiteBarBg : Qt.rgba(0.04, 0.04, 0.05, 1.0);
+        if (isLiquidGlass)
+            return liquidGlassEffectiveBg;
+        if (SettingsService.barGlassMode === "adaptive")
+            return Qt.rgba(accent.r, accent.g, accent.b, barBgAlpha * 0.65);
+        return Qt.rgba(bg.r, bg.g, bg.b, barBgAlpha);
+    }
+    readonly property color barResolvedBorder: {
+        if (isLiquidGlass)
+            return liquidGlassEffectiveBorder;
+        if (SettingsService.barGlassMode === "solid")
+            return isBarSolidWhite ? barBorder : Qt.rgba(1, 1, 1, 0.08);
+        if (SettingsService.barGlassMode === "adaptive")
+            return Qt.rgba(accent.r, accent.g, accent.b, 0.4);
+        return isLightBar ? barBorder : borderSecondary;
+    }
     property color accent: themes[0].dark.accent
     property color accentComplementary: themes[0].dark.accentComplementary
     property color shadow: isDark ? Qt.rgba(0, 0, 0, 0.75) : Qt.rgba(0, 0, 0, 0.45)

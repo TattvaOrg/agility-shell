@@ -69,15 +69,35 @@ Item {
         }
 
         Rectangle {
+            id: popupBgShape
             anchors.fill: parent
             radius: root.windowRadius > 0 ? root.windowRadius : Constants.size3Xl
             color: {
+                if (Theme.isLiquidGlass)
+                    return Theme.liquidGlassEffectiveBg;
                 if (SettingsService.barGlassMode === "solid")
                     return (SettingsService.barSolidTone === "white") ? Theme.solidWhiteBarBg : Qt.rgba(0.04, 0.04, 0.05, 1.0);
                 return Theme.bg;
             }
-            border.color: Theme.borderSecondary
+            border.color: Theme.isLiquidGlass ? Theme.liquidGlassEffectiveBorder : Theme.borderSecondary
             border.width: 1
+
+            // Top glossy specular highlight in Liquid Glass mode
+            Rectangle {
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.margins: 1
+                height: Math.max(1.5, Math.min(16, parent.height * 0.25))
+                radius: Math.max(0, popupBgShape.radius - 1)
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Theme.liquidGlassEffectiveGloss }
+                    GradientStop { position: 0.4; color: Qt.rgba(Theme.liquidGlassEffectiveGloss.r, Theme.liquidGlassEffectiveGloss.g, Theme.liquidGlassEffectiveGloss.b, Theme.liquidGlassEffectiveGloss.a * 0.35) }
+                    GradientStop { position: 1.0; color: "transparent" }
+                }
+                visible: Theme.isLiquidGlass
+                clip: true
+            }
 
             layer.enabled: true
             layer.effect: DropShadow {

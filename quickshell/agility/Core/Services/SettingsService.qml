@@ -34,7 +34,8 @@ Item {
     property bool pillAttachedBar: false
     property int pillBarWidthPercent: 60
     property string pillPopupStyle: "top"
-    property string pillWidgetLayout: "distributed"
+    property string pillWidgetLayout: "mac" // "mac", "distributed", "centered"
+    readonly property bool pillMacLayout: pillWidgetLayout === "mac"
     property int pillBarThickness: 38
     property bool bluetoothOnStartup: false
     property bool soundEffectsEnabled: true
@@ -51,6 +52,22 @@ Item {
     property string barGlassMode: "solid"
     property string barSolidTone: "black" // "black", "white"
     property int barGlassOpacity: 85
+    property bool liquidGlassEnabled: false
+    property string previousBarGlassMode: "solid"
+
+    function toggleLiquidGlass(enabled) {
+        if (liquidGlassEnabled === enabled)
+            return;
+        liquidGlassEnabled = enabled;
+        if (enabled) {
+            if (barGlassMode !== "liquid_glass")
+                previousBarGlassMode = barGlassMode;
+            barGlassMode = "liquid_glass";
+        } else {
+            barGlassMode = (previousBarGlassMode && previousBarGlassMode !== "liquid_glass") ? previousBarGlassMode : "solid";
+        }
+        if (settingsLoaded) saveSettings();
+    }
     property bool appletActiveWindow: true
     property string appletActiveWindowAction: "maximize"
     property bool appletDynamicMedia: true
@@ -304,7 +321,19 @@ Item {
 
     }
     onBarOpenOnHoverChanged: { if (settingsLoaded) saveSettings(); }
-    onBarGlassModeChanged: { if (settingsLoaded) saveSettings(); }
+    onBarGlassModeChanged: {
+        if (barGlassMode === "liquid_glass") {
+            if (!liquidGlassEnabled)
+                liquidGlassEnabled = true;
+        } else {
+            if (liquidGlassEnabled)
+                liquidGlassEnabled = false;
+            previousBarGlassMode = barGlassMode;
+        }
+        if (settingsLoaded) saveSettings();
+    }
+    onLiquidGlassEnabledChanged: { if (settingsLoaded) saveSettings(); }
+    onPreviousBarGlassModeChanged: { if (settingsLoaded) saveSettings(); }
     onBarSolidToneChanged: { if (settingsLoaded) saveSettings(); }
     onBarGlassOpacityChanged: { if (settingsLoaded) saveSettings(); }
     onPillBarThicknessChanged: { if (settingsLoaded) saveSettings(); }
@@ -432,6 +461,8 @@ Item {
                 "barGlassMode": settingsService.barGlassMode,
                 "barSolidTone": settingsService.barSolidTone,
                 "barGlassOpacity": settingsService.barGlassOpacity,
+                "liquidGlassEnabled": settingsService.liquidGlassEnabled,
+                "previousBarGlassMode": settingsService.previousBarGlassMode,
                 "appletActiveWindow": settingsService.appletActiveWindow,
                 "appletActiveWindowAction": settingsService.appletActiveWindowAction,
                 "appletDynamicMedia": settingsService.appletDynamicMedia,
@@ -653,7 +684,7 @@ Item {
                         if (prefs.pillBarThickness !== undefined) {
                             let pbt = parseInt(prefs.pillBarThickness);
                             if (!isNaN(pbt) && pbt >= 24 && pbt <= 60)
-                                settingsService.pillBarThickness = pbt;
+                                settingsService.pillBarThickness = Math.max(38, pbt);
                         }
 
                         if (prefs.bluetoothOnStartup !== undefined)
@@ -686,8 +717,10 @@ Item {
                         }
 
                         if (prefs.pillWidgetLayout !== undefined) {
-                            if (prefs.pillWidgetLayout === "distributed" || prefs.pillWidgetLayout === "centered")
-                                settingsService.pillWidgetLayout = prefs.pillWidgetLayout;
+                            if (prefs.pillWidgetLayout === "centered")
+                                settingsService.pillWidgetLayout = "centered";
+                            else
+                                settingsService.pillWidgetLayout = "mac";
                         }
 
                         if (prefs.barAutoHide !== undefined)
@@ -702,6 +735,10 @@ Item {
                             settingsService.barSolidTone = prefs.barSolidTone;
                         if (prefs.barGlassOpacity !== undefined)
                             settingsService.barGlassOpacity = prefs.barGlassOpacity;
+                        if (prefs.liquidGlassEnabled !== undefined)
+                            settingsService.liquidGlassEnabled = Boolean(prefs.liquidGlassEnabled);
+                        if (prefs.previousBarGlassMode !== undefined)
+                            settingsService.previousBarGlassMode = prefs.previousBarGlassMode;
                         if (prefs.appletActiveWindow !== undefined)
                             settingsService.appletActiveWindow = prefs.appletActiveWindow;
                         if (prefs.appletActiveWindowAction !== undefined)

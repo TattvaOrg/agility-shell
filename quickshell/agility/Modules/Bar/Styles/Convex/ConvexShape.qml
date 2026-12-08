@@ -9,13 +9,9 @@ Item {
     id: root
 
     property bool enableShadow: true
-    property color color: {
-        if (SettingsService.barGlassMode === "solid")
-            return (SettingsService.barSolidTone === "white") ? Theme.solidWhiteBarBg : Qt.rgba(0.04, 0.04, 0.05, 1.0);
-        return Theme.bg;
-    }
-    property color borderColor: "transparent"
-    property real borderWidth: 0
+    property color color: Theme.barResolvedBg
+    property color borderColor: (SettingsService.barGlassMode === "solid" && SettingsService.barSolidTone !== "white") ? "transparent" : Theme.barResolvedBorder
+    property real borderWidth: (SettingsService.barGlassMode === "solid" && SettingsService.barSolidTone !== "white") ? 0 : 1
     property real flareWidth: Constants.sizeLg + 2
     property real flareHeight: Constants.sizeLg
     property real bottomRadius: Constants.sizeLg
@@ -74,6 +70,13 @@ Item {
         return p;
     }
 
+    LinearGradient {
+        id: convexGradientDef
+        x1: 0; y1: 0; x2: 0; y2: Math.max(1, root.height)
+        GradientStop { position: 0.0; color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, Theme.barBgAlpha * 0.95) }
+        GradientStop { position: 1.0; color: Qt.rgba(Theme.bgSecondary.r, Theme.bgSecondary.g, Theme.bgSecondary.b, Theme.barBgAlpha * 0.7) }
+    }
+
     Shape {
         id: visibleShape
 
@@ -86,12 +89,29 @@ Item {
         ShapePath {
             strokeWidth: root.borderWidth
             strokeColor: root.borderColor
-            fillColor: root.color
+            fillColor: SettingsService.barGlassMode === "gradient" ? "transparent" : root.color
+            fillGradient: SettingsService.barGlassMode === "gradient" ? convexGradientDef : null
 
             PathSvg {
                 path: root.getPath(root.width, root.height, root.leftW, root.centerX, root.centerW, root.rightW, root.topBezel, root.flareWidth, root.flareHeight, root.bottomRadius, root.centerHeight, root.baseHeight, root.centerBottomRadius)
             }
+        }
 
+        // Specular highlight along top rim in Liquid Glass mode
+        ShapePath {
+            strokeWidth: Theme.isLiquidGlass ? 1.5 : 0
+            strokeColor: Theme.isLiquidGlass ? Theme.liquidGlassEffectiveGloss : "transparent"
+            fillColor: "transparent"
+
+            PathSvg {
+                path: Theme.isLiquidGlass ? (
+                    `M 0 ${root.topBezel > 0 ? root.topBezel : 1} ` +
+                    `L ${root.leftW} ${root.topBezel > 0 ? root.topBezel : 1} ` +
+                    `L ${root.centerX} ${root.topBezel > 0 ? root.topBezel : 1} ` +
+                    `L ${root.centerX + root.centerW} ${root.topBezel > 0 ? root.topBezel : 1} ` +
+                    `L ${root.width} ${root.topBezel > 0 ? root.topBezel : 1}`
+                ) : ""
+            }
         }
 
         layer.effect: MultiEffect {

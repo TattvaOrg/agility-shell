@@ -27,6 +27,26 @@ Rectangle {
     border.color: (DisplayProfileService.gameModeActive && hasBackground) ? Theme.border : "transparent"
     scale: DisplayProfileService.gameModeActive ? 1 : (mouseArea.pressed ? 0.95 : (mouseArea.containsMouse ? 1.05 : 1))
 
+    readonly property bool isWidgetActive: root.widgetId !== "" ? AppState.isWidgetOpen(root.widgetId) : (root.widget ? root.widget.isOpen : false)
+
+    BorderImage {
+        id: liquidActiveBorderImg
+        anchors.fill: parent
+        anchors.margins: -1
+        source: Theme.isDark
+            ? Qt.resolvedUrl("../../../assets/mac-tab-active-dark.png")
+            : Qt.resolvedUrl("../../../assets/mac-tab-active-light.png")
+        border { left: 18; top: 14; right: 18; bottom: 14 }
+        horizontalTileMode: BorderImage.Stretch
+        verticalTileMode: BorderImage.Stretch
+        opacity: (Theme.isLiquidGlass && (root.isWidgetActive || mouseArea.pressed)) ? 1.0 : 0.0
+        visible: opacity > 0.01
+
+        Behavior on opacity {
+            NumberAnimation { duration: 130; easing.type: Easing.OutCubic }
+        }
+    }
+
     SvgIcon {
         id: svgIcon
 
@@ -34,7 +54,9 @@ Rectangle {
         icon: root.icon
         iconSize: root.iconSize
         flat: true
-        iconColor: (!root.hasBackground && mouseArea.containsMouse) ? Theme.accent : root.iconColor
+        iconColor: (Theme.isLiquidGlass && (root.isWidgetActive || mouseArea.pressed))
+            ? (Theme.isLightBar ? "#0A0A0C" : "#FFFFFF")
+            : ((!root.hasBackground && mouseArea.containsMouse) ? Theme.accent : root.iconColor)
     }
 
     Timer {

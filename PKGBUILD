@@ -8,27 +8,41 @@ url="https://github.com/TattvaOrg/agility-shell"
 license=('GPL-3.0-or-later')
 depends=(
     'wayland'
-    'niri'
     'quickshell'
     'pam'
+    'qt6-5compat'
+    'qt6-imageformats'
+    'pipewire'
+    'wireplumber'
     'libpulse'
     'playerctl'
+    'pamixer'
     'brightnessctl'
     'wf-recorder'
     'upower'
     'swayidle'
     'networkmanager'
     'bluez'
+    'bluez-utils'
     'matugen'
     'jq'
+    'curl'
+    'socat'
+    'grim'
+    'slurp'
+    'cliphist'
+    'wl-clipboard'
+    'awww'
+    'pacman-contrib'
+    'python'
+    'python-pam'
 )
 makedepends=('git' 'gcc' 'make' 'pkgconf')
 optdepends=(
+    'niri: default scrollable-tiling Wayland compositor'
+    'hyprland: dynamic tiling Wayland compositor'
+    'sway: tiling Wayland compositor'
     'cargo: to compile binaries from source'
-    'pipewire: for audio playback support'
-    'wireplumber: for audio device and volume management'
-    'grim: for screenshot region capture'
-    'slurp: for interactive screen area selection'
 )
 provides=('agility-shell' 'agilityd' 'agl')
 conflicts=('agility-shell')
@@ -63,6 +77,7 @@ build() {
         cd "${srcdir}/${pkgname}"
     fi
 
+    local _arch_triple="$(uname -m)-unknown-linux-gnu"
     if [[ -f "target/release/agilityd" && -f "target/release/agl" ]]; then
         echo "==> Using prebuilt release binaries in target/release..."
     elif [[ -f "bin/agilityd" && -f "bin/agl" ]]; then
@@ -70,11 +85,11 @@ build() {
         cp bin/agilityd target/release/
         cp bin/agl target/release/
         echo "==> Using prebuilt release binaries in bin/..."
-    elif [[ -f "target/x86_64-unknown-linux-gnu/release/agilityd" && -f "target/x86_64-unknown-linux-gnu/release/agl" ]]; then
+    elif [[ -f "target/${_arch_triple}/release/agilityd" && -f "target/${_arch_triple}/release/agl" ]]; then
         mkdir -p target/release
-        cp target/x86_64-unknown-linux-gnu/release/agilityd target/release/
-        cp target/x86_64-unknown-linux-gnu/release/agl target/release/
-        echo "==> Using prebuilt release binaries in target/release..."
+        cp "target/${_arch_triple}/release/agilityd" target/release/
+        cp "target/${_arch_triple}/release/agl" target/release/
+        echo "==> Using prebuilt release binaries in target/${_arch_triple}/release..."
     else
         make build
     fi

@@ -52,7 +52,8 @@ install-prebuilt:
 		install -m 644 quickshell/agility/Applications/*.desktop $(DESTDIR)$(APPLICATIONSDIR)/; \
 	fi
 
-	# Install application files and assets
+	# Install application files and assets cleanly (remove stale code trees first)
+	rm -rf $(DESTDIR)$(DATADIR)/quickshell $(DESTDIR)$(DATADIR)/scripts $(DESTDIR)$(DATADIR)/config
 	cp -r config themes wallpapers svgs sounds quickshell scripts $(DESTDIR)$(DATADIR)/
 
 	@echo "==> Installation to $(DESTDIR)$(PREFIX) complete."

@@ -36,7 +36,7 @@ if [[ "$FOREGROUND" != true ]] && command -v agl >/dev/null 2>&1; then
 fi
 
 # Check if managed by systemd user service
-if [[ "$FOREGROUND" != true ]] && (systemctl --user is-active --quiet agility-shell.service 2>/dev/null || systemctl --user is-enabled --quiet agility-shell.service 2>/dev/null); then
+if [[ "$FOREGROUND" != true ]] && command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment &>/dev/null 2>&1 && (systemctl --user is-active --quiet agility-shell.service 2>/dev/null || systemctl --user is-enabled --quiet agility-shell.service 2>/dev/null); then
     info "Agility Shell is managed by a systemd user unit. Restarting via systemctl..."
     systemctl --user reset-failed agility-shell.service 2>/dev/null || true
     systemctl --user restart agility-shell.service
@@ -52,11 +52,11 @@ info "Gracefully restarting Agility Shell Next-Gen..."
 # Terminate existing agility quickshell and agilityd instances safely
 pkill -f "quickshell.*agility" 2>/dev/null || true
 pkill -f "agility.*shell.qml" 2>/dev/null || true
-killall -q -15 agilityd 2>/dev/null || true
+pkill -TERM -x agilityd 2>/dev/null || true
 sleep 0.015
 pkill -9 -f "quickshell.*agility" 2>/dev/null || true
 pkill -9 -f "agility.*shell.qml" 2>/dev/null || true
-killall -q -9 agilityd 2>/dev/null || true
+pkill -KILL -x agilityd 2>/dev/null || true
 
 # Determine launcher or shell script
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

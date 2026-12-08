@@ -164,9 +164,6 @@ AppContainer {
             label: "Widget Layout"
             description: "Choose how widgets are arranged across the bar"
             model: [{
-                "text": "macOS Clone",
-                "value": "mac"
-            }, {
                 "text": "Distributed",
                 "value": "distributed"
             }, {

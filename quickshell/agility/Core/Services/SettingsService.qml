@@ -34,8 +34,7 @@ Item {
     property bool pillAttachedBar: false
     property int pillBarWidthPercent: 60
     property string pillPopupStyle: "top"
-    property string pillWidgetLayout: "mac" // "mac", "distributed", "centered"
-    readonly property bool pillMacLayout: pillWidgetLayout === "mac"
+    property string pillWidgetLayout: "distributed"
     property int pillBarThickness: 38
     property bool bluetoothOnStartup: false
     property bool soundEffectsEnabled: true
@@ -684,7 +683,7 @@ Item {
                         if (prefs.pillBarThickness !== undefined) {
                             let pbt = parseInt(prefs.pillBarThickness);
                             if (!isNaN(pbt) && pbt >= 24 && pbt <= 60)
-                                settingsService.pillBarThickness = Math.max(38, pbt);
+                                settingsService.pillBarThickness = pbt;
                         }
 
                         if (prefs.bluetoothOnStartup !== undefined)
@@ -717,10 +716,8 @@ Item {
                         }
 
                         if (prefs.pillWidgetLayout !== undefined) {
-                            if (prefs.pillWidgetLayout === "centered")
-                                settingsService.pillWidgetLayout = "centered";
-                            else
-                                settingsService.pillWidgetLayout = "mac";
+                            if (prefs.pillWidgetLayout === "distributed" || prefs.pillWidgetLayout === "centered")
+                                settingsService.pillWidgetLayout = prefs.pillWidgetLayout;
                         }
 
                         if (prefs.barAutoHide !== undefined)

@@ -44,7 +44,7 @@ QtObject {
             return 32;
 
         if (style === "pill")
-            return Math.max(38, (SettingsService.pillBarThickness && SettingsService.pillBarThickness >= 32) ? SettingsService.pillBarThickness : 38);
+            return SettingsService.pillBarThickness > 0 ? SettingsService.pillBarThickness : 38;
 
         return 40; // convex
     }
@@ -54,7 +54,7 @@ QtObject {
             return 0;
 
         if (SettingsService.barStyle === "pill")
-            return SettingsService.pillAttachedBar ? 0 : 8;
+            return SettingsService.pillAttachedBar ? 0 : 4;
 
         if (SettingsService.barStyle === "island")
             return SettingsService.islandNotchMode ? 0 : 8;
@@ -70,7 +70,7 @@ QtObject {
             return 0;
 
         if (style === "pill")
-            return SettingsService.pillAttachedBar ? 0 : 8;
+            return SettingsService.pillAttachedBar ? 0 : 4;
 
         if (style === "island")
             return SettingsService.islandNotchMode ? 0 : 8;

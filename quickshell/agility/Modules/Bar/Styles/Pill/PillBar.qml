@@ -1,8 +1,6 @@
 import Qt5Compat.GraphicalEffects
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
-import Quickshell.Io
 import qs.Core
 import qs.Core.Components
 import qs.Core.Services
@@ -39,24 +37,14 @@ Item {
     anchors.fill: parent
     implicitWidth: pillContainer.implicitWidth
 
-    Process {
-        id: maximizeNiriProc
-        command: ["niri", "msg", "action", "maximize-column"]
-    }
-
     function close() {
     }
 
     Rectangle {
         id: pillContainer
 
-        readonly property bool isMacLayout: SettingsService.pillWidgetLayout === "mac" || SettingsService.pillWidgetLayout === "distributed" || SettingsService.pillWidgetLayout === ""
-        readonly property bool isDistributed: SettingsService.pillWidgetLayout === "distributed" && !isMacLayout
-
         readonly property real minPillWidth: Math.max(
-            isMacLayout
-                ? (macLeftGroup.implicitWidth + macRightGroup.implicitWidth + 32)
-                : (Math.max(leftGroup.implicitWidth, rightGroup.implicitWidth) * 2 + centerGroup.implicitWidth + (Constants.sizeLg * 4)),
+            Math.max(leftGroup.implicitWidth, rightGroup.implicitWidth) * 2 + centerGroup.implicitWidth + (Constants.sizeLg * 4),
             480
         )
         readonly property real targetPillWidth: Math.round(root.width * (SettingsService.pillBarWidthPercent / 100))
@@ -70,14 +58,13 @@ Item {
         anchors.horizontalCenter: isAttached ? undefined : parent.horizontalCenter
         anchors.verticalCenter: isAttached ? undefined : parent.verticalCenter
         height: root.baseBarHeight
-        width: isAttached ? parent.width : Math.max(minPillWidth, Math.min(parent.width - 24, targetPillWidth))
+        width: isAttached ? parent.width : Math.max(minPillWidth, Math.min(parent.width - (isFullWidth ? 0 : Constants.sizeMd * 2), targetPillWidth))
         implicitWidth: width
-        readonly property real pillRadius: isAttached ? 0 : (isFullWidth ? Constants.sizeSm : height / 2)
-        radius: pillRadius
-        topLeftRadius: pillRadius
-        topRightRadius: pillRadius
-        bottomLeftRadius: pillRadius
-        bottomRightRadius: pillRadius
+        topLeftRadius: 0
+        topRightRadius: 0
+        bottomLeftRadius: isAttached ? 0 : (isFullWidth ? Constants.sizeSm : height / 2)
+        bottomRightRadius: isAttached ? 0 : (isFullWidth ? Constants.sizeSm : height / 2)
+        radius: isAttached ? 0 : (isFullWidth ? Constants.sizeSm : height / 2)
         color: baseBgColor
         border.color: Theme.barResolvedBorder
         border.width: isAttached ? 0 : 1
@@ -150,181 +137,13 @@ Item {
             visible: pillContainer.isAttached
         }
 
-        // ══════════════════════════════════════════════════════════════
-        // macOS CLONE MODE (Authentic Apple Menu Bar Layout)
-        // ══════════════════════════════════════════════════════════════
-
-        // Left macOS Section (Apple Logo, App Name, Menu Items)
-        RowLayout {
-            id: macLeftGroup
-            visible: pillContainer.isMacLayout
-            anchors.left: parent.left
-            anchors.leftMargin: pillContainer.isAttached ? 14 : 16
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 4
-
-            // Apple Menu
-            MacPillItem {
-                id: macAppleBtn
-                icon: "apple"
-                iconSize: Math.round(18 * root.thicknessScale)
-                isActive: AppState.isWidgetOpen("dashboard") || AppState.isWidgetOpen("launcher")
-                onClicked: AppState.toggleWidget("dashboard")
-                onRightClicked: AppState.toggleWidget("launcher")
-                tooltip: "Apple Menu (Dashboard / Launcher)"
-            }
-
-            // Application Name (Bold)
-            MacPillItem {
-                id: macAppTitle
-                text: {
-                    if (AppState.activeWindowTitle !== "") {
-                        if (AppState.activeWindowClass !== "") {
-                            let c = AppState.activeWindowClass;
-                            return c.charAt(0).toUpperCase() + c.slice(1);
-                        }
-                        return AppState.activeWindowTitle;
-                    }
-                    return "Finder";
-                }
-                isBold: true
-                tooltip: AppState.activeWindowTitle !== "" ? AppState.activeWindowTitle : "Desktop"
-                onClicked: {
-                    if (AppState.isNiri) {
-                        maximizeNiriProc.running = true;
-                    } else {
-                        Quickshell.exec(["hyprctl", "dispatch", "fullscreen", "1"]);
-                    }
-                }
-            }
-
-            // macOS Tabs / Menu Items with authentic Liquid Active capsule state
-            MacPillItem {
-                text: "File"
-                isActive: AppState.isWidgetOpen("launcher")
-                onClicked: AppState.toggleWidget("launcher")
-                tooltip: "Launch & Find Applications"
-            }
-
-            MacPillItem {
-                text: "Edit"
-                isActive: AppState.isWidgetOpen("clipboard")
-                onClicked: AppState.toggleWidget("clipboard")
-                tooltip: "Clipboard History"
-            }
-
-            MacPillItem {
-                text: "View"
-                isActive: AppState.isWidgetOpen("wallpaper")
-                onClicked: AppState.toggleWidget("wallpaper")
-                tooltip: "Wallpapers & Visual Effects"
-            }
-
-            MacPillItem {
-                text: "Window"
-                isActive: false
-                onClicked: {
-                    if (AppState.isNiri) {
-                        maximizeNiriProc.running = true;
-                    } else {
-                        Quickshell.exec(["hyprctl", "dispatch", "fullscreen", "1"]);
-                    }
-                }
-                tooltip: "Maximize / Focus Window"
-            }
-
-            MacPillItem {
-                text: "Help"
-                isActive: AppState.isWidgetOpen("minflair_settings")
-                onClicked: AppState.toggleWidget("minflair_settings")
-                tooltip: "Agility System Settings"
-            }
-        }
-
-        // Right macOS Section (Tray, Wifi, Spotlight, Control Center, Clock)
-        RowLayout {
-            id: macRightGroup
-            visible: pillContainer.isMacLayout
-            anchors.right: parent.right
-            anchors.rightMargin: pillContainer.isAttached ? 14 : 16
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 4
-
-            // System Tray Group
-            SystemTrayGroup {
-                id: macSystemTray
-                Layout.alignment: Qt.AlignVCenter
-            }
-
-            // Recording Indicator
-            RecordingIndicator {
-                id: macRecIndicator
-                Layout.alignment: Qt.AlignVCenter
-                visible: RecorderService.running
-            }
-
-            // Battery Pill
-            BatteryPill {
-                id: macBattery
-                Layout.alignment: Qt.AlignVCenter
-                visible: SystemInfoService.hasBattery && SettingsService.appletBattery
-            }
-
-            // Wifi / Network Item
-            MacPillItem {
-                id: macWifiItem
-                icon: "mac-wifi"
-                iconSize: Math.round(17 * root.thicknessScale)
-                isActive: false
-                onClicked: AppState.toggleWidget("controlCenter")
-                tooltip: "Wi-Fi & Network"
-            }
-
-            // Spotlight Search
-            MacPillItem {
-                id: macSpotlightItem
-                icon: "mac-spotlight"
-                iconSize: Math.round(16 * root.thicknessScale)
-                isActive: AppState.isWidgetOpen("launcher")
-                onClicked: AppState.toggleWidget("launcher")
-                tooltip: "Spotlight Search (Launcher)"
-            }
-
-            // Control Center (Authentic macOS double-switch icon)
-            MacPillItem {
-                id: macControlCenterItem
-                icon: "mac-control-center"
-                iconSize: Math.round(18 * root.thicknessScale)
-                isActive: AppState.isWidgetOpen("controlCenter")
-                onClicked: AppState.toggleWidget("controlCenter")
-                tooltip: "Control Center"
-            }
-
-            // Date & Time (Authentic macOS format e.g. "Wed Apr 1  9:41 AM")
-            MacPillItem {
-                id: macClockItem
-                text: {
-                    const t = SystemInfoService.currentTime;
-                    const dateStr = Qt.formatDateTime(t, "ddd MMM d  ");
-                    const timeStr = SettingsService.clock24h
-                        ? Qt.formatDateTime(t, "HH:mm")
-                        : (t.getHours() % 12 || 12) + ":" + t.getMinutes().toString().padStart(2, "0") + (t.getHours() >= 12 ? " PM" : " AM");
-                    return dateStr + timeStr;
-                }
-                isActive: AppState.isWidgetOpen("clock") || AppState.isWidgetOpen("notificationsCenter")
-                onClicked: AppState.toggleWidget("notificationsCenter")
-                tooltip: "Calendar & Notification Center"
-            }
-        }
-
-        // ══════════════════════════════════════════════════════════════
-        // STANDARD / DISTRIBUTED / CENTERED LAYOUT MODES
-        // ══════════════════════════════════════════════════════════════
+        readonly property bool isDistributed: SettingsService.pillWidgetLayout === "distributed"
 
         // Center Group (Clock, Weather & Live Playing Media)
+        // Mathematically pinned to the exact horizontal center of the pill container at all times
         RowLayout {
             id: centerGroup
-            visible: !pillContainer.isMacLayout
+
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter: parent.verticalCenter
             spacing: Math.round(Constants.sizeSm * root.thicknessScale)
@@ -346,10 +165,10 @@ Item {
             }
         }
 
-        // Left Navigation (Material 3 Bar Icon, Workspaces, Active Window)
+        // Left Navigation (Material 3 Bar Icon, Compositor Workspaces, Active Window)
         RowLayout {
             id: leftGroup
-            visible: !pillContainer.isMacLayout
+
             anchors.left: pillContainer.isDistributed ? parent.left : undefined
             anchors.right: pillContainer.isDistributed ? undefined : centerGroup.left
             anchors.leftMargin: pillContainer.isDistributed ? Math.round(Constants.sizeLg * root.thicknessScale) : 0
@@ -384,10 +203,10 @@ Item {
             }
         }
 
-        // Right Quick Controls (Battery, Network, DND, Recording, Tray, ControlCenter, Notifications, Power)
+        // Right Quick Controls (Battery, Network, DND, Recording, Tray, QuickSettings, Notifications, Power)
         RowLayout {
             id: rightGroup
-            visible: !pillContainer.isMacLayout
+
             anchors.right: pillContainer.isDistributed ? parent.right : undefined
             anchors.left: pillContainer.isDistributed ? undefined : centerGroup.right
             anchors.rightMargin: pillContainer.isDistributed ? Math.round(Constants.sizeLg * root.thicknessScale) : 0
